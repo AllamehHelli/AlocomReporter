@@ -29,5 +29,6 @@ logs/
 *.tmp
 *.bak
 
-# Local Project Memory
+# Local Project Memory & Publisher Script
 MEMORY.md
+publish_release.py
