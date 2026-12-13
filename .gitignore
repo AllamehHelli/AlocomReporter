@@ -1,0 +1,33 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller Build Artifacts
+build/
+dist/
+
+# Secrets, Credentials & Local Config (never commit!)
+credentials.json
+client_secret*.json
+token.json
+config.json
+archive_tags.json
+archive_links.json
+room_schedules.json
+*.enc
+*.key
+*.pem
+.env
+.env.*
+
+# Logs & Temp Files
+logs/
+*.log
+*.tmp
+*.bak
+
+# Local Project Memory
+MEMORY.md
