@@ -48,7 +48,7 @@ except Exception:
     TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
 APP_NAME = "AlocomReporter"
-APP_VERSION = "3.10.0"
+APP_VERSION = "3.10.1"
 GITHUB_REPO = "AllamehHelli/AlocomReporter"
 GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 ALOCOM_BASE_URL = "https://panel.alocom.co/api/v1"
@@ -691,17 +691,43 @@ def translate_event_status(status_str: str, is_expired: bool, online_user: int) 
 
 def get_events_list() -> list:
     api_key = get_api_key(True)
-    items = fetch_all_pages("/agents/events/index", {}, EVENTS_PAGE_SIZE, api_key)
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        fut_all = ex.submit(fetch_all_pages, "/agents/events/index", {}, EVENTS_PAGE_SIZE, api_key)
+        fut_live = ex.submit(fetch_all_pages, "/agents/events/index", {"in_progress": True}, EVENTS_PAGE_SIZE, api_key)
+        items = fut_all.result()
+        try:
+            live_items = fut_live.result()
+        except Exception:
+            logger.warning("Failed to fetch in_progress events", exc_info=True)
+            live_items = []
+
+    live_map: dict[int, int] = {}
+    for lv in live_items:
+        lid = lv.get("id")
+        if lid is not None:
+            live_map[int(lid)] = int(lv.get("online_user") or 0)
+
     out = []
     for ev in items:
+        ev_id = ev.get("id")
         status_str = str(ev.get("status") or "").strip()
         is_expired = bool(ev.get("isExpired"))
         online_user = int(ev.get("online_user") or 0)
-        status_label, status_kind = translate_event_status(status_str, is_expired, online_user)
+        is_in_progress = False
+        if ev_id is not None and int(ev_id) in live_map:
+            is_in_progress = True
+            online_user = max(online_user, live_map[int(ev_id)])
+        status_label, status_kind = translate_event_status(
+            "running" if is_in_progress and online_user == 0 else status_str,
+            is_expired,
+            online_user,
+        )
+        if is_in_progress and status_kind != "live":
+            status_label, status_kind = "در حال برگزاری", "live"
         is_ended = status_kind == "ended"
         out.append({
-            "id": ev.get("id"),
-            "title": ev.get("title") or f"رویداد {ev.get('id')}",
+            "id": ev_id,
+            "title": ev.get("title") or f"رویداد {ev_id}",
             "status": status_str,
             "statusLabel": status_label,
             "statusKind": status_kind,
