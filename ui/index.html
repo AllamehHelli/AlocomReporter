@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>گزارش‌ساز الوکام — نسخه دسکتاپ</title>
+  <link rel="icon" type="image/x-icon" href="/icon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --sidebar: #0f172a;
+      --sidebar-hover: #1e293b;
+      --sidebar-active: #2563eb;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --ok-border: #a7f3d0;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+      --warn-border: #fde68a;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+      --err-border: #fecaca;
+      --info-bg: #eff6ff;
+      --info-text: #1e40af;
+      --info-border: #bfdbfe;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+      font-size: 13.5px;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 240px;
+      background: var(--sidebar);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 10px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 16px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; color: #fff; }
+    .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+    .nav { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 12px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #cbd5e1;
+      font: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: right;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-btn.active { background: var(--sidebar-active); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.35); }
+    .nav-btn .ico { font-size: 16px; width: 22px; text-align: center; }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 12px;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.05);
+      margin-bottom: 8px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+    .dot.ok { background: #22c55e; }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+    }
+
+    .page { display: none; max-width: 820px; margin: 0 auto; }
+    .page.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .page-header h1 { margin: 0; font-size: 20px; font-weight: 700; }
+    .page-header p { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title small { font-weight: 400; color: var(--muted); font-size: 12px; }
+
+    input[type=text], input[type=password], input[type=number], select {
+      width: 100%;
+      padding: 9px 12px;
+      font: inherit;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    select[size] { margin-top: 8px; padding: 4px; }
+    select[size] option { padding: 6px 8px; border-radius: 6px; }
+
+    .row-flex { display: flex; gap: 10px; align-items: center; }
+    .row-flex > .grow { flex: 1; }
+
+    .box {
+      max-height: 170px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+    }
+    .box label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 4px;
+      cursor: pointer;
+      border-radius: 6px;
+    }
+    .box label:hover { background: #eef2ff; }
+    .muted { color: var(--muted); }
+
+    /* Bells */
+    .bell {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+      background: #f8fafc;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .bell .n { width: 58px; font-weight: 600; color: var(--primary); }
+    .bell input {
+      width: 105px;
+      padding: 6px 8px;
+      direction: ltr;
+      text-align: center;
+      font-weight: 600;
+    }
+    .bell input.bad { border-color: var(--danger); background: var(--err-bg); }
+
+    /* Buttons */
+    button.btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 16px;
+      font: inherit;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.btn:hover:not(:disabled) { background: var(--primary-hover); }
+    button.btn.secondary { background: #fff; color: var(--primary); }
+    button.btn.secondary:hover:not(:disabled) { background: #eff6ff; }
+    button.btn.danger { background: #fff; color: var(--danger); border-color: #fecaca; }
+    button.btn.danger:hover:not(:disabled) { background: var(--err-bg); }
+    button.btn.sm { padding: 5px 10px; font-size: 12px; }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.link-del {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font: inherit;
+      font-size: 12px;
+      margin-right: auto;
+    }
+
+    .confirm-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px dashed #cbd5e1;
+      cursor: pointer;
+    }
+
+    /* Alerts & Results */
+    .msg {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      line-height: 1.8;
+    }
+    .msg.ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .msg.warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .msg.err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+    .msg.info { background: var(--info-bg); color: var(--info-text); border-color: var(--info-border); }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 12px 0;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 12.5px;
+    }
+    th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: right; color: var(--text); }
+    th { background: #f1f5f9; font-weight: 700; }
+    .num { direction: ltr; unicode-bidi: embed; font-weight: 600; }
+
+    .actions-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-left-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .banner-key {
+      display: none;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .banner-key.show { display: flex; }
+
+    .field-group { margin-bottom: 14px; }
+    .field-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; }
+    .hint { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    /* Archive */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.invoice { background: #dbeafe; color: #1e40af; }
+    .badge.traffic { background: #dcfce7; color: #166534; }
+    .badge.other { background: #f1f5f9; color: #475569; }
+    .arch-actions { display: flex; gap: 6px; flex-wrap: nowrap; }
+    .arch-name { font-weight: 600; word-break: break-word; }
+    .arch-meta { font-size: 11.5px; color: var(--muted); }
+    .tag-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .tag-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .tag-chip:hover { background: #e0e7ff; }
+    .tag-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tag-row-list { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      cursor: pointer;
+    }
+    .tag-pill:hover { background: #e2e8f0; }
+    .tag-pill .x { color: #64748b; font-weight: 700; margin-right: 2px; }
+    .tag-pill .x:hover { color: var(--danger); }
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 12px;
+      width: 440px;
+      max-width: 92vw;
+      padding: 18px 20px;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+    }
+
+    /* Event list */
+    .event-list {
+      margin-top: 8px;
+      max-height: 205px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      padding: 4px;
+    }
+    .event-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      margin-bottom: 3px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .event-item:hover { background: #f8fafc; }
+    .event-item.ended {
+      background: #ecfdf5;
+      border-color: #bbf7d0;
+    }
+    .event-item.ended:hover { background: #dcfce7; }
+    .event-item.selected {
+      background: #eff6ff;
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .event-item.ended.selected {
+      background: #dcfce7;
+      border-color: #16a34a;
+      box-shadow: inset 0 0 0 1px #16a34a;
+    }
+    .event-title { font-weight: 500; }
+    .event-meta { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 11.5px; color: var(--muted); }
+    .badge-ended {
+      background: #dcfce7;
+      color: #166534;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .status-badge.live { background: #dbeafe; color: #1e40af; }
+    .status-badge.ended { background: #dcfce7; color: #166534; }
+    .status-badge.active { background: #e0f2fe; color: #0369a1; }
+    .status-badge.pending { background: #fef3c7; color: #92400e; }
+    .status-badge.cancelled { background: #fee2e2; color: #991b1b; }
+    .status-badge.other { background: #f1f5f9; color: #475569; }
+    .log-box {
+      margin-top: 10px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      max-height: 240px;
+      overflow: auto;
+      direction: ltr;
+      text-align: left;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    /* Live Dashboard */
+    #page-live { max-width: 1040px; }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #dcfce7;
+      color: #166534;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16a34a;
+      animation: livePulse 1.6s infinite;
+    }
+    @keyframes livePulse {
+      0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(22, 163, 74, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0); }
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card.primary {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border-color: transparent;
+    }
+    .kpi-card.emerald {
+      background: linear-gradient(135deg, #059669, #047857);
+      color: #fff;
+      border-color: transparent;
+    }
+    .kpi-card.mint {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+    }
+    .kpi-label { font-size: 12px; opacity: 0.85; margin-bottom: 6px; font-weight: 500; }
+    .kpi-val { font-size: 26px; font-weight: 700; line-height: 1.2; }
+    .kpi-sub { font-size: 11px; opacity: 0.78; margin-top: 4px; }
+
+    .live-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 14px;
+    }
+    .live-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .live-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.09); }
+    .live-card.online { border-color: #93c5fd; background: linear-gradient(180deg, #eff6ff 0%, #ffffff 42%); }
+    .live-card.ended { border-color: #bbf7d0; background: #f0fdf4; }
+    .live-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .live-card-title { font-weight: 700; font-size: 14px; line-height: 1.5; word-break: break-word; }
+    .live-stat-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .live-online-num { font-size: 22px; font-weight: 700; color: var(--primary); }
+    .live-card.ended .live-online-num { color: #15803d; }
+    .live-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+    .live-progress > div {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #10b981);
+      transition: width 0.3s ease;
+    }
+    .live-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    /* Report Mode Selector */
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 720px) { .mode-grid { grid-template-columns: 1fr; } }
+    .mode-card {
+      text-align: right;
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      cursor: pointer;
+      font: inherit;
+      transition: all 0.14s ease;
+    }
+    .mode-card:hover { background: #eff6ff; border-color: #93c5fd; }
+    .mode-card.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .mode-card .m-title { font-weight: 700; font-size: 13.5px; color: var(--text); margin-bottom: 3px; }
+    .mode-card .m-desc { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+    .cutoff-box {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .cutoff-box.show { display: flex; }
+    .cutoff-box input {
+      width: 95px;
+      padding: 6px 8px;
+      direction: ltr;
+      text-align: center;
+      font-weight: 600;
+    }
+    .cutoff-box input.bad { border-color: var(--danger); background: var(--err-bg); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" style="padding:0; overflow:hidden; background:none;"><img src="/icon.ico" alt="و" style="width:100%; height:100%; object-fit:cover;"></div>
+        <div>
+          <div class="brand-title">گزارش‌ساز الوکام</div>
+          <div class="brand-sub">نسخه دسکتاپ ویندوز</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="invoice">
+          <span class="ico">🧾</span>
+          <span>گزارش فاکتور (زنگ‌ها)</span>
+        </button>
+        <button class="nav-btn" data-tab="traffic">
+          <span class="ico">📊</span>
+          <span>گزارش تردد رویداد</span>
+        </button>
+        <button class="nav-btn" data-tab="live">
+          <span class="ico">📡</span>
+          <span>داشبورد زنده</span>
+        </button>
+        <button class="nav-btn" data-tab="scheduler">
+          <span class="ico">⏰</span>
+          <span>زمان‌بندی اتاق‌ها</span>
+        </button>
+        <button class="nav-btn" data-tab="archive">
+          <span class="ico">🗂️</span>
+          <span>آرشیو گزارش‌ها</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <span class="ico">⚙️</span>
+          <span>تنظیمات</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill">
+          <span class="dot" id="apiDot"></span>
+          <span id="apiStatusText">در حال بررسی کلید API...</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0 4px;">
+          <span id="verLabel">نسخه ۳.۰</span>
+          <button class="link-del" style="color:#94a3b8; margin:0;" id="btnExit">خروج</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="banner-key" id="keyBanner">
+        <span>کلید API الوکام هنوز تنظیم نشده است. برای دریافت داده‌ها ابتدا کلید را وارد کنید.</span>
+        <button class="btn sm" onclick="switchTab('settings')">رفتن به تنظیمات</button>
+      </div>
+      <div class="banner-key" id="updateBanner" style="background:var(--info-bg); color:var(--info-text); border-color:var(--info-border);">
+        <span id="updateBannerText">نسخهٔ جدید برنامه آماده است!</span>
+        <div class="row-flex">
+          <button class="btn sm" type="button" id="btnBannerInstallUpdate">⬇️ دانلود و نصب آپدیت</button>
+          <button class="btn secondary sm" type="button" onclick="$('updateBanner').classList.remove('show')">بعداً</button>
+        </div>
+      </div>
+
+      <!-- ==================== صفحه گزارش فاکتور ==================== -->
+      <section class="page active" id="page-invoice">
+        <div class="page-header">
+          <div>
+            <h1>گزارش فاکتور (مدت اتصال در زنگ‌ها)</h1>
+            <p>محاسبه دقیق مدت اتصال هر کاربر در هر زنگ با فرمول‌های زنده اکسل و شیت کنترل کیفیت</p>
+          </div>
+          <button class="btn secondary sm" id="invRefreshBtn">🔄 بروزرسانی رویدادها</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>نوع رویداد و مدل محاسبه</span>
+            <small id="invModeHint">مدل فعال: کارسوق</small>
+          </div>
+          <div class="mode-grid" id="invModeGrid">
+            <button type="button" class="mode-card" data-mode="hoosh">
+              <div class="m-title">🧠 کلاس هوش - پنجشنبه‌ها</div>
+              <div class="m-desc">زنگ ۱ پیش‌فرض ۱۲:۰۰ تا ۱۳:۲۵؛ خروج قبل از ۱۲:۰۵ حذف می‌شود و بقیه از ورود تا پایان زنگ محاسبه می‌شوند.</div>
+            </button>
+            <button type="button" class="mode-card active" data-mode="karsoogh">
+              <div class="m-title">🛠️ کارسوق</div>
+              <div class="m-desc">محاسبهٔ استاندارد در بازهٔ شروع تا پایان هر زنگ با سقف طول زنگ.</div>
+            </button>
+            <button type="button" class="mode-card" data-mode="hamayesh">
+              <div class="m-title">🎤 همایش</div>
+              <div class="m-desc">محاسبهٔ استاندارد در بازهٔ شروع تا پایان هر زنگ با سقف طول زنگ.</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>۱. انتخاب رویداد</span>
+            <small id="invEventsCount"></small>
+          </div>
+          <input type="text" id="invFilter" placeholder="جستجو در نام رویداد..." disabled>
+          <div id="invEvent" class="event-list"><div class="muted" style="padding:8px;">در حال دریافت فهرست رویدادها...</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>۲. تاریخ جلسه</span>
+            <small>هر گزارش فاکتور فقط یک تاریخ دارد</small>
+          </div>
+          <div id="invDates" class="box muted">ابتدا رویداد را انتخاب کنید.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>۳. ساعت زنگ‌ها</span>
+            <small>به وقت تهران، ۲۴ ساعته (مثل 13:30)</small>
+          </div>
+          <div id="bells"></div>
+          <button class="btn secondary sm" id="addBell" type="button">+ افزودن زنگ دیگر</button>
+
+          <div class="cutoff-box" id="hooshCutoffBox">
+            <span style="font-weight:600; color:#92400e;">⏱️ شرط ماندن در زنگ ۱ (تا ساعت):</span>
+            <input type="text" id="hooshCutoff" value="12:05" placeholder="12:05" maxlength="8">
+            <span class="hint" style="margin:0; color:#92400e;">رکوردهایی که خروجشان قبل از این ساعت باشد نادیده گرفته می‌شوند؛ بقیه از ساعت ورود واقعی تا پایان زنگ ۱ حساب می‌شوند.</span>
+          </div>
+
+          <label class="confirm-check">
+            <input type="checkbox" id="invConfirm">
+            <span>ساعت زنگ‌ها را کتبی از مدیر داده یا برگزارکننده گرفته‌ام.</span>
+          </label>
+
+          <button class="btn" id="invGo" type="button" disabled>ساخت فایل اکسل گزارش فاکتور</button>
+          <div id="invMsg"></div>
+        </div>
+      </section>
+
+      <!-- ==================== صفحه گزارش تردد ==================== -->
+      <section class="page" id="page-traffic">
+        <div class="page-header">
+          <div>
+            <h1>گزارش تردد رویداد</h1>
+            <p>دریافت کامل لاگ ورود و خروج کاربران (۱۶ ستون استاندارد) در قالب فایل اکسل</p>
+          </div>
+          <button class="btn secondary sm" id="trRefreshBtn">🔄 بروزرسانی رویدادها</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>نوع رویداد و مدل محاسبه</span>
+            <small id="invModeHint">مدل فعال: کارسوق</small>
+          </div>
+          <div class="mode-grid" id="invModeGrid">
+            <button type="button" class="mode-card" data-mode="hoosh">
+              <div class="m-title">🧠 کلاس هوش - پنجشنبه‌ها</div>
+              <div class="m-desc">زنگ ۱ پیش‌فرض ۱۲:۰۰ تا ۱۳:۲۵؛ خروج قبل از ۱۲:۰۵ حذف می‌شود و بقیه از ورود تا پایان زنگ محاسبه می‌شوند.</div>
+            </button>
+            <button type="button" class="mode-card active" data-mode="karsoogh">
+              <div class="m-title">🛠️ کارسوق</div>
+              <div class="m-desc">محاسبهٔ استاندارد در بازهٔ شروع تا پایان هر زنگ با سقف طول زنگ.</div>
+            </button>
+            <button type="button" class="mode-card" data-mode="hamayesh">
+              <div class="m-title">🎤 همایش</div>
+              <div class="m-desc">محاسبهٔ استاندارد در بازهٔ شروع تا پایان هر زنگ با سقف طول زنگ.</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>۱. انتخاب رویداد</span>
+            <small id="trEventsCount"></small>
+          </div>
+          <input type="text" id="trFilter" placeholder="جستجو در نام رویداد..." disabled>
+          <div id="trEvent" class="event-list"><div class="muted" style="padding:8px;">در حال دریافت فهرست رویدادها...</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>۲. انتخاب تاریخ‌ها</span>
+            <label style="font-weight:500; cursor:pointer; display:flex; align-items:center; gap:6px;">
+              <input type="checkbox" id="trAllDates" checked>
+              <span>همه تاریخ‌ها</span>
+            </label>
+          </div>
+          <div id="trDates" class="box muted">ابتدا رویداد را انتخاب کنید.</div>
+
+          <div style="margin-top:14px;">
+            <button class="btn" id="trGo" type="button" disabled>ساخت فایل اکسل گزارش تردد</button>
+          </div>
+          <div id="trMsg"></div>
+        </div>
+      </section>
+
+      <!-- ==================== صفحه داشبورد زنده ==================== -->
+      <section class="page" id="page-live">
+        <div class="page-header">
+          <div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <h1>داشبورد زندهٔ کلاس‌ها</h1>
+              <span class="live-pill"><span class="live-dot"></span> زنده</span>
+            </div>
+            <p id="liveUpdatedAt">در حال آماده‌سازی...</p>
+            <p id="liveNowClock" style="margin-top:2px; font-size:12px; color:#334155;"></p>
+          </div>
+          <div class="row-flex">
+            <select id="liveInterval" style="width:155px; padding:6px 10px; font-size:12px;">
+              <option value="15000">بروزرسانی هر ۱۵ ثانیه</option>
+              <option value="30000" selected>بروزرسانی هر ۳۰ ثانیه</option>
+              <option value="60000">بروزرسانی هر ۶۰ ثانیه</option>
+              <option value="0">بروزرسانی دستی</option>
+            </select>
+            <button class="btn secondary sm" id="liveRefreshBtn" type="button">🔄 بروزرسانی</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card primary">
+            <div class="kpi-label">کاربران آنلاین لحظه‌ای</div>
+            <div class="kpi-val" id="kpiOnline">—</div>
+            <div class="kpi-sub" id="kpiRegistered">کل کاربران ثبت‌شده: —</div>
+          </div>
+          <div class="kpi-card emerald">
+            <div class="kpi-label">کلاس‌های در حال برگزاری</div>
+            <div class="kpi-val" id="kpiLiveRooms">—</div>
+            <div class="kpi-sub">دارای شرکت‌کنندهٔ آنلاین</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">کل رویدادهای فعال</div>
+            <div class="kpi-val" id="kpiActive">—</div>
+            <div class="kpi-sub" id="kpiTotalEvents">از کل — رویداد</div>
+          </div>
+          <div class="kpi-card mint">
+            <div class="kpi-label" style="color:#166534;">رویدادهای پایان یافته</div>
+            <div class="kpi-val" style="color:#15803d;" id="kpiEnded">—</div>
+            <div class="kpi-sub" style="color:#166534;">آمادهٔ گزارش‌گیری نهایی</div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px 16px;">
+          <div class="row-flex" style="flex-wrap:wrap;">
+            <input type="text" id="liveSearch" class="grow" placeholder="جستجو در نام کلاس یا رویداد...">
+            <div class="tag-bar" style="margin-bottom:0;" id="liveFilterBar">
+              <button type="button" class="tag-chip active" data-lfilter="all">همه</button>
+              <button type="button" class="tag-chip" data-lfilter="online">🟢 در حال برگزاری</button>
+              <button type="button" class="tag-chip" data-lfilter="active">فعال</button>
+              <button type="button" class="tag-chip" data-lfilter="ended">پایان یافته</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="liveMsg"></div>
+        <div id="liveGrid" class="live-grid"></div>
+      </section>
+
+      <!-- ==================== صفحه زمان‌بندی اتاق‌ها ==================== -->
+      <section class="page" id="page-scheduler">
+        <div class="page-header">
+          <div>
+            <h1>زمان‌بندی خودکار اتاق‌ها</h1>
+            <p>فعال و غیرفعال کردن خودکار اتاق‌های الوکام سر ساعت مشخص (تا زمانی که برنامه باز است)</p>
+          </div>
+          <button class="btn secondary sm" id="schRefreshBtn" type="button">🔄 بروزرسانی</button>
+        </div>
+
+        <div class="msg info" style="margin-top:0; margin-bottom:16px;">
+          ℹ️ <strong>حالت آزمایشی (وقتی برنامه باز است):</strong> تا زمانی که پنجرهٔ برنامه باز باشد، زمان‌بند هر ۱۰ ثانیه ساعت تهران را چک کرده و رأس ساعت تعیین‌شده اتاق را فعال یا غیرفعال می‌کند.
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>➕ افزودن زمان‌بندی جدید</span>
+          </div>
+          <div class="field-group">
+            <label for="schEvent">انتخاب اتاق (رویداد)</label>
+            <select id="schEvent"><option value="">در حال دریافت فهرست رویدادها...</option></select>
+          </div>
+
+          <div class="field-group">
+            <label>روزهای هفته (در صورت انتخاب نکردن، همهٔ روزها اجرا می‌شود)</label>
+            <div class="tag-bar" id="schDaysBar" style="margin-bottom:6px;"></div>
+            <div class="actions-bar" style="margin-top:4px;">
+              <button type="button" class="btn secondary sm" id="schBtnThu">فقط پنجشنبه</button>
+              <button type="button" class="btn secondary sm" id="schBtnAllDays">همه روزها</button>
+              <button type="button" class="btn secondary sm" id="schBtnClearDays">پاک کردن</button>
+            </div>
+          </div>
+
+          <div class="row-flex" style="margin-bottom:12px; flex-wrap:wrap;">
+            <div style="flex:1; min-width:170px;">
+              <label for="schActTime" style="display:block; font-weight:600; margin-bottom:5px; font-size:13px;">🟢 ساعت فعال‌سازی (تهران)</label>
+              <input type="text" id="schActTime" placeholder="مثلاً 11:45" dir="ltr" style="text-align:center;">
+            </div>
+            <div style="flex:1; min-width:170px;">
+              <label for="schDeactTime" style="display:block; font-weight:600; margin-bottom:5px; font-size:13px;">🔴 ساعت غیرفعال‌سازی (تهران)</label>
+              <input type="text" id="schDeactTime" placeholder="مثلاً 13:30" dir="ltr" style="text-align:center;">
+            </div>
+          </div>
+
+          <label class="confirm-check" style="margin:8px 0 14px;">
+            <input type="checkbox" id="schTermCheck">
+            <span>هنگام غیرفعال‌سازی، همهٔ افرادِ داخل کلاس هم خارج شوند و جلسه کاملاً بسته شود (اتمام جلسه)</span>
+          </label>
+
+          <button class="btn" type="button" id="schAddBtn">💾 ذخیره در زمان‌بندی</button>
+          <div id="schFormMsg"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>قوانین فعال و سوابق اجرا</span>
+            <small id="schCountLabel"></small>
+          </div>
+          <div id="schListWrap"></div>
+          <div id="schListMsg"></div>
+        </div>
+      </section>
+
+      <!-- ==================== صفحه آرشیو گزارش‌ها ==================== -->
+      <section class="page" id="page-archive">
+        <div class="page-header">
+          <div>
+            <h1>آرشیو گزارش‌ها</h1>
+            <p id="archDirLabel">دسترسی سریع، باز کردن، تغییر نام و حذف فایل‌های اکسل ساخته‌شده</p>
+          </div>
+          <div class="row-flex">
+            <button class="btn secondary sm" id="archOpenDirBtn" type="button">📁 باز کردن پوشه</button>
+            <button class="btn secondary sm" id="archRefreshBtn" type="button">🔄 بروزرسانی</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-flex" style="margin-bottom:10px;">
+            <input type="text" id="archSearch" class="grow" placeholder="جستجو در نام فایل یا تگ‌ها...">
+            <select id="archTypeFilter" style="width:170px;">
+              <option value="all">همه گزارش‌ها</option>
+              <option value="invoice">گزارش فاکتور</option>
+              <option value="traffic">گزارش تردد</option>
+              <option value="other">سایر</option>
+            </select>
+            <button class="btn danger sm" id="archDeleteSelectedBtn" type="button" disabled>🗑️ حذف انتخاب‌شده‌ها</button>
+          </div>
+
+          <div id="archTagBar" class="tag-bar"></div>
+          <div id="archCount" class="hint" style="margin-bottom:8px;"></div>
+          <div id="archListWrap"></div>
+          <div id="archMsg"></div>
+        </div>
+      </section>
+
+      <!-- ==================== صفحه تنظیمات ==================== -->
+      <section class="page" id="page-settings">
+        <div class="page-header">
+          <div>
+            <h1>تنظیمات برنامه</h1>
+            <p>کلید API با رمزنگاری بومی ویندوز (DPAPI) ذخیره می‌شود و فقط برای کاربر فعلی شما قابل خواندن است.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="field-group">
+            <label for="setApiKey">کلید API الوکام</label>
+            <input type="password" id="setApiKey" placeholder="کلید API جدید را اینجا وارد کنید..." dir="ltr">
+            <div class="hint" id="setApiHint">وضعیت فعلی: نامشخص</div>
+          </div>
+
+          <div class="field-group">
+            <label for="setOutDir">پوشهٔ ذخیرهٔ فایل‌های اکسل</label>
+            <div class="row-flex">
+              <input type="text" id="setOutDir" class="grow" dir="ltr">
+              <button class="btn secondary" type="button" id="btnPickFolder">انتخاب پوشه...</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="setParallel">تعداد درخواست‌های هم‌زمان به سرور الوکام (پیش‌فرض: ۸)</label>
+            <input type="number" id="setParallel" min="1" max="16" value="8" style="width:120px; text-align:center;">
+            <div class="hint">اگر الوکام خطای تعداد درخواست زیاد (429) داد، این عدد را به ۴ کاهش دهید.</div>
+          </div>
+
+          <div class="actions-bar">
+            <button class="btn" type="button" id="btnSaveSettings">ذخیره تنظیمات</button>
+            <button class="btn danger" type="button" id="btnClearKey">حذف کلید API</button>
+          </div>
+          <div id="setMsg"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📊 اتصال به گوگل‌شیت (اختیاری)</span>
+            <small id="gsStatusBadge" class="muted">در حال بررسی...</small>
+          </div>
+          <p class="hint" style="margin-top:0; margin-bottom:12px;">
+            در صورت اتصال حساب گوگل، هنگام ساخت هر گزارش علاوه بر فایل اکسل، یک اسپردشیت در گوگل‌شیت (با دسترسی ویرایش برای دارندهٔ لینک) نیز ساخته می‌شود.
+          </p>
+          <div class="field-group">
+            <label>بارگذاری سریع از فایل <code>credentials.json</code> (OAuth Desktop App از Google Cloud)</label>
+            <input type="file" id="gsCredFile" accept=".json" style="padding:6px;">
+          </div>
+          <div class="field-group">
+            <label for="gsClientId">Google Client ID</label>
+            <input type="text" id="gsClientId" placeholder="...apps.googleusercontent.com" dir="ltr">
+          </div>
+          <div class="field-group">
+            <label for="gsClientSecret">Google Client Secret</label>
+            <input type="password" id="gsClientSecret" placeholder="در صورت تغییر وارد کنید..." dir="ltr">
+            <div class="hint" id="gsSecretHint"></div>
+          </div>
+          <div class="actions-bar">
+            <button class="btn" type="button" id="btnGoogleConnect">🔗 اتصال به حساب گوگل</button>
+            <button class="btn danger" type="button" id="btnGoogleDisconnect" style="display:none;">قطع اتصال گوگل</button>
+          </div>
+          <div id="gsMsg"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🛠️ لاگ سیستم و عیب‌یابی</span>
+            <small>ثبت خودکار خطاها و کرش‌ها برای دیباگ سریع</small>
+          </div>
+          <div class="actions-bar" style="margin-top:0;">
+            <button class="btn secondary sm" type="button" id="btnCheckUpdate">🔄 بررسی آپدیت از گیت‌هاب</button>
+            <button class="btn secondary sm" type="button" id="btnViewLogs">📄 مشاهده آخرین لاگ‌ها</button>
+            <button class="btn secondary sm" type="button" id="btnOpenLogFolder">📁 باز کردن پوشهٔ لاگ</button>
+            <button class="btn secondary sm" type="button" id="btnCopyLogs">📋 کپی لاگ</button>
+          </div>
+          <div id="updateMsg"></div>
+          <div id="logPathHint" class="hint"></div>
+          <pre id="logViewer" class="log-box"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- مودال ویرایش تگ‌های فایل -->
+  <div class="modal-backdrop" id="tagModal">
+    <div class="modal-card">
+      <div class="card-title" style="margin-bottom:8px;">
+        <span>🏷️ تگ‌های گزارش</span>
+        <button type="button" class="link-del" style="color:var(--muted);" id="tagModalClose">✕</button>
+      </div>
+      <div id="tagModalFile" class="hint" style="margin-bottom:12px; word-break:break-word;"></div>
+      <div class="row-flex" style="margin-bottom:10px;">
+        <input type="text" id="tagNewInput" class="grow" placeholder="نام تگ جدید را بنویسید و Enter بزنید..." maxlength="40">
+        <button type="button" class="btn secondary sm" id="tagAddBtn">+ افزودن</button>
+      </div>
+      <div class="hint" style="margin-bottom:6px;">تگ‌های انتخاب‌شده برای این فایل:</div>
+      <div id="tagModalCurrent" class="tag-bar" style="min-height:28px;"></div>
+      <div id="tagModalSuggestWrap" style="margin-top:8px;">
+        <div class="hint" style="margin-bottom:6px;">انتخاب سریع از تگ‌های موجود:</div>
+        <div id="tagModalSuggest" class="tag-bar"></div>
+      </div>
+      <div class="actions-bar" style="justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn secondary sm" id="tagModalCancel">انصراف</button>
+        <button type="button" class="btn sm" id="tagModalSave">ذخیره تگ‌ها</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const faNum = (n) => Number(n).toLocaleString('fa-IR');
+
+    let allEvents = [];
+    let googleConnected = false;
+    let invReportMode = 'karsoogh';
+    let invSelectedTitle = '';
+    let invDates = [];
+    let trSelectedTitle = '';
+    let trDates = [];
+    let invDateToken = 0;
+    let trDateToken = 0;
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || ('خطای سرور: ' + res.status));
+      }
+      return data;
+    }
+
+    function showBoxMsg(elId, kind, htmlText, isHtml = false) {
+      const el = $(elId);
+      el.className = 'msg ' + kind;
+      if (isHtml) el.innerHTML = htmlText;
+      else el.textContent = htmlText;
+    }
+
+    let liveTimer = null;
+    let liveClockTimer = null;
+    let schTimer = null;
+    let lastLiveFetchMs = 0;
+
+    function formatTehranLiveClock() {
+      try {
+        const now = new Date();
+        const dFmt = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+          timeZone: 'Asia/Tehran',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+        }).format(now).replace(/\//g, '-');
+        const tFmt = new Intl.DateTimeFormat('fa-IR', {
+          timeZone: 'Asia/Tehran',
+          hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+        }).format(now);
+        return `${dFmt} — ${tFmt}`;
+      } catch (_) {
+        return new Date().toLocaleTimeString('fa-IR');
+      }
+    }
+
+    function formatElapsedFa(sec) {
+      if (sec < 3) return 'هم‌اکنون';
+      if (sec < 60) return `${faNum(sec)} ثانیه پیش`;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      if (m < 60) return s > 0 ? `${faNum(m)} دقیقه و ${faNum(s)} ثانیه پیش` : `${faNum(m)} دقیقه پیش`;
+      const h = Math.floor(m / 60);
+      const rm = m % 60;
+      return rm > 0 ? `${faNum(h)} ساعت و ${faNum(rm)} دقیقه پیش` : `${faNum(h)} ساعت پیش`;
+    }
+
+    function updateLiveClockDisplay() {
+      const el = $('liveNowClock');
+      if (!el) return;
+      const nowTxt = formatTehranLiveClock();
+      if (!lastLiveFetchMs) {
+        el.textContent = `ساعت و تاریخ لحظه‌ای: ${nowTxt}`;
+        return;
+      }
+      const diffSec = Math.max(0, Math.floor((Date.now() - lastLiveFetchMs) / 1000));
+      el.textContent = `ساعت و تاریخ لحظه‌ای: ${nowTxt}  |  فاصله تا آخرین بروزرسانی: ${formatElapsedFa(diffSec)}`;
+    }
+
+    function stopLiveTimer() {
+      if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+      if (liveClockTimer) { clearInterval(liveClockTimer); liveClockTimer = null; }
+    }
+    function startLiveTimer() {
+      stopLiveTimer();
+      updateLiveClockDisplay();
+      liveClockTimer = setInterval(() => {
+        if ($('page-live').classList.contains('active')) updateLiveClockDisplay();
+      }, 1000);
+      const ms = Number($('liveInterval').value || 0);
+      if (ms > 0) {
+        liveTimer = setInterval(() => {
+          if ($('page-live').classList.contains('active')) loadLiveDashboard(true);
+        }, ms);
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
+      if (tab === 'archive') loadArchive();
+      if (tab === 'live') {
+        loadLiveDashboard(false);
+        startLiveTimer();
+      } else {
+        stopLiveTimer();
+      }
+      if (schTimer) { clearInterval(schTimer); schTimer = null; }
+      if (tab === 'scheduler') {
+        loadScheduler();
+        schTimer = setInterval(() => {
+          if ($('page-scheduler').classList.contains('active')) loadScheduler();
+        }, 15000);
+      }
+    }
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    /* ---------- تنظیمات ---------- */
+    async function loadSettings() {
+      try {
+        const s = await api('/api/settings');
+        $('setOutDir').value = s.outputDir || '';
+        $('setParallel').value = s.parallelRequests || 8;
+        $('verLabel').textContent = 'نسخه ' + s.version;
+        $('gsClientId').value = s.googleClientId || '';
+        $('gsSecretHint').textContent = s.hasGoogleClientSecret ? 'Client Secret ذخیره شده است.' : '';
+        googleConnected = !!s.googleConnected;
+        $('gsStatusBadge').textContent = googleConnected ? '✓ متصل به گوگل' : 'متصل نیست';
+        $('gsStatusBadge').style.color = googleConnected ? '#16a34a' : '';
+        $('btnGoogleDisconnect').style.display = googleConnected ? 'inline-flex' : 'none';
+
+        if (s.hasApiKey) {
+          $('apiDot').classList.add('ok');
+          $('apiStatusText').textContent = 'کلید API فعال است';
+          $('setApiHint').textContent = 'کلید ذخیره شده: ' + s.maskedApiKey + ' (برای تغییر، کلید جدید وارد کنید)';
+          $('keyBanner').classList.remove('show');
+          return true;
+        } else {
+          $('apiDot').classList.remove('ok');
+          $('apiStatusText').textContent = 'کلید API تنظیم نشده';
+          $('setApiHint').textContent = 'هنوز کلیدی ذخیره نشده است.';
+          $('keyBanner').classList.add('show');
+          return false;
+        }
+      } catch (e) {
+        $('apiStatusText').textContent = 'خطا در خواندن تنظیمات';
+        return false;
+      }
+    }
+
+    $('btnPickFolder').addEventListener('click', async () => {
+      const res = await api('/api/pick-folder', { method: 'POST', body: '{}' });
+      if (res.folder) $('setOutDir').value = res.folder;
+    });
+
+    $('btnSaveSettings').addEventListener('click', async () => {
+      try {
+        const payload = {
+          outputDir: $('setOutDir').value.trim(),
+          parallelRequests: Number($('setParallel').value || 8),
+        };
+        const newKey = $('setApiKey').value.trim();
+        if (newKey) payload.apiKey = newKey;
+        await api('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
+        $('setApiKey').value = '';
+        showBoxMsg('setMsg', 'ok', 'تنظیمات با موفقیت ذخیره شد.');
+        const hasKey = await loadSettings();
+        if (hasKey && allEvents.length === 0) loadEvents();
+      } catch (e) {
+        showBoxMsg('setMsg', 'err', e.message);
+      }
+    });
+
+    $('btnClearKey').addEventListener('click', async () => {
+      if (!confirm('آیا مطمئن هستید کلید API حذف شود؟')) return;
+      await api('/api/settings', { method: 'POST', body: JSON.stringify({ clearApiKey: true }) });
+      showBoxMsg('setMsg', 'warn', 'کلید API حذف شد.');
+      await loadSettings();
+    });
+
+    $('btnExit').addEventListener('click', async () => {
+      try { await api('/api/shutdown', { method: 'POST', body: '{}' }); } catch (_) {}
+      window.close();
+    });
+
+    $('gsCredFile').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const txt = await f.text();
+        const obj = JSON.parse(txt);
+        const cred = obj.installed || obj.web || obj;
+        if (!cred.client_id || !cred.client_secret) {
+          throw new Error('فایل credentials.json معتبر نیست (client_id یا client_secret ندارد).');
+        }
+        $('gsClientId').value = cred.client_id;
+        $('gsClientSecret').value = cred.client_secret;
+        showBoxMsg('gsMsg', 'info', 'اطلاعات credentials.json خوانده شد. حالا روی «اتصال به حساب گوگل» کلیک کنید.');
+      } catch (err) {
+        showBoxMsg('gsMsg', 'err', err.message);
+      }
+    });
+
+    $('btnGoogleConnect').addEventListener('click', async () => {
+      try {
+        const cid = $('gsClientId').value.trim();
+        const csec = $('gsClientSecret').value.trim();
+        await api('/api/google/start', {
+          method: 'POST',
+          body: JSON.stringify({ clientId: cid, clientSecret: csec }),
+        });
+        $('gsClientSecret').value = '';
+        showBoxMsg('gsMsg', 'info', '<span class="spinner"></span> مرورگر برای ورود به حساب گوگل باز شد. پس از تأیید دسترسی، این وضعیت خودکار به‌روز می‌شود...', true);
+        let tries = 0;
+        const timer = setInterval(async () => {
+          tries++;
+          await loadSettings();
+          if (googleConnected) {
+            clearInterval(timer);
+            showBoxMsg('gsMsg', 'ok', 'حساب گوگل با موفقیت متصل شد.');
+          } else if (tries >= 35) {
+            clearInterval(timer);
+          }
+        }, 2000);
+      } catch (e) {
+        showBoxMsg('gsMsg', 'err', e.message);
+      }
+    });
+
+    $('btnGoogleDisconnect').addEventListener('click', async () => {
+      if (!confirm('اتصال حساب گوگل قطع شود؟')) return;
+      await api('/api/google/disconnect', { method: 'POST', body: '{}' });
+      await loadSettings();
+      showBoxMsg('gsMsg', 'warn', 'اتصال حساب گوگل قطع شد.');
+    });
+
+    $('btnViewLogs').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/logs?lines=150');
+        $('logPathHint').textContent = 'مسیر فایل لاگ: ' + (res.logPath || '');
+        const box = $('logViewer');
+        box.style.display = 'block';
+        box.textContent = res.content || 'هنوز لاگی ثبت نشده است.';
+        box.scrollTop = box.scrollHeight;
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+    $('btnOpenLogFolder').addEventListener('click', async () => {
+      try { await api('/api/open-log-folder', { method: 'POST', body: '{}' }); } catch (e) { alert(e.message); }
+    });
+    $('btnCopyLogs').addEventListener('click', async () => {
+      const box = $('logViewer');
+      if (box.style.display === 'none') await $('btnViewLogs').click();
+      if (box.textContent) {
+        await navigator.clipboard.writeText(box.textContent);
+        $('btnCopyLogs').textContent = '✓ کپی شد';
+        setTimeout(() => { $('btnCopyLogs').textContent = '📋 کپی لاگ'; }, 1800);
+      }
+    });
+
+    /* ---------- دریافت فهرست رویدادها ---------- */
+    async function loadEvents() {
+      $('invEvent').innerHTML = '<div class="muted" style="padding:8px;"><span class="spinner"></span> در حال دریافت فهرست رویدادها...</div>';
+      $('trEvent').innerHTML = '<div class="muted" style="padding:8px;"><span class="spinner"></span> در حال دریافت فهرست رویدادها...</div>';
+      try {
+        const res = await api('/api/events');
+        allEvents = res.events || [];
+        $('invFilter').disabled = false;
+        $('trFilter').disabled = false;
+        $('invEventsCount').textContent = faNum(allEvents.length) + ' رویداد';
+        $('trEventsCount').textContent = faNum(allEvents.length) + ' رویداد';
+        renderEventSelect('invFilter', 'invEvent', invSelectedTitle, onInvEventSelect);
+        renderEventSelect('trFilter', 'trEvent', trSelectedTitle, onTrEventSelect);
+        renderSchedulerEventOptions();
+      } catch (e) {
+        $('invEvent').innerHTML = '<div class="muted" style="padding:8px;">خطا در دریافت رویدادها</div>';
+        $('trEvent').innerHTML = '<div class="muted" style="padding:8px;">خطا در دریافت رویدادها</div>';
+        showBoxMsg('invMsg', 'err', e.message);
+      }
+    }
+
+    function renderEventSelect(filterId, listId, selectedVal, onSelect) {
+      const q = $(filterId).value.trim().toLowerCase();
+      const wrap = $(listId);
+      wrap.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      let count = 0;
+      allEvents.forEach(ev => {
+        if (q && ev.title.toLowerCase().indexOf(q) === -1) return;
+        count++;
+        const item = document.createElement('div');
+        item.className = 'event-item' + (ev.isEnded ? ' ended' : '') + (ev.title === selectedVal ? ' selected' : '');
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'event-title';
+        titleSpan.textContent = ev.title;
+        const meta = document.createElement('span');
+        meta.className = 'event-meta';
+        if (ev.startedAtJalali) {
+          const dt = document.createElement('span');
+          dt.textContent = ev.startedAtJalali;
+          meta.appendChild(dt);
+        }
+        if (ev.statusLabel) {
+          const b = document.createElement('span');
+          const kind = ev.statusKind || (ev.isEnded ? 'ended' : 'active');
+          b.className = 'status-badge ' + kind;
+          b.textContent = ev.statusLabel;
+          meta.appendChild(b);
+        }
+        item.append(titleSpan, meta);
+        item.onclick = () => onSelect(ev.title);
+        frag.appendChild(item);
+      });
+      if (!count) {
+        wrap.innerHTML = '<div class="muted" style="padding:8px;">رویدادی پیدا نشد.</div>';
+      } else {
+        wrap.appendChild(frag);
+      }
+    }
+
+    $('invFilter').addEventListener('input', () => renderEventSelect('invFilter', 'invEvent', invSelectedTitle, onInvEventSelect));
+    $('trFilter').addEventListener('input', () => renderEventSelect('trFilter', 'trEvent', trSelectedTitle, onTrEventSelect));
+    $('invRefreshBtn').addEventListener('click', loadEvents);
+    $('trRefreshBtn').addEventListener('click', loadEvents);
+
+    const MODE_LABELS = {
+      hoosh: 'کلاس هوش - پنجشنبه‌ها',
+      karsoogh: 'کارسوق',
+      hamayesh: 'همایش',
+    };
+
+    function setReportMode(mode, applyDefaults = true) {
+      if (!MODE_LABELS[mode]) mode = 'karsoogh';
+      const prev = invReportMode;
+      invReportMode = mode;
+      document.querySelectorAll('#invModeGrid .mode-card').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+      });
+      $('invModeHint').textContent = 'مدل فعال: ' + MODE_LABELS[mode];
+      $('hooshCutoffBox').classList.toggle('show', mode === 'hoosh');
+
+      if (applyDefaults && prev !== mode) {
+        if (mode === 'hoosh') {
+          $('bells').innerHTML = '';
+          addBell('12:00', '13:25');
+          $('hooshCutoff').value = '12:05';
+        } else if (prev === 'hoosh') {
+          const cur = readBells();
+          if (cur.length === 1 && cur[0].start === '12:00' && cur[0].end === '13:25') {
+            $('bells').innerHTML = '';
+            addBell();
+            addBell();
+          }
+        }
+      }
+      updateInvGo();
+    }
+
+    document.querySelectorAll('#invModeGrid .mode-card').forEach(btn => {
+      btn.addEventListener('click', () => setReportMode(btn.dataset.mode, true));
+    });
+    $('hooshCutoff').addEventListener('input', updateInvGo);
+
+    function detectModeFromTitle(title) {
+      const t = String(title || '');
+      if (t.includes('هوش')) return 'hoosh';
+      if (t.includes('کارسوق')) return 'karsoogh';
+      if (t.includes('همایش')) return 'hamayesh';
+      return null;
+    }
+
+    /* ---------- گزارش فاکتور: تاریخ‌ها و زنگ‌ها ---------- */
+    async function onInvEventSelect(title) {
+      if (!title) return;
+      const changed = title !== invSelectedTitle;
+      invSelectedTitle = title;
+      renderEventSelect('invFilter', 'invEvent', invSelectedTitle, onInvEventSelect);
+      const guessed = detectModeFromTitle(title);
+      if (guessed && guessed !== invReportMode) {
+        setReportMode(guessed, true);
+      }
+      if (!changed && invDates.length) return;
+      invDates = [];
+      updateInvGo();
+      const box = $('invDates');
+      box.className = 'box muted';
+      box.innerHTML = '<span class="spinner"></span> در حال دریافت تاریخ‌های این رویداد...';
+      const token = ++invDateToken;
+      try {
+        const res = await api('/api/event-dates', { method: 'POST', body: JSON.stringify({ eventTitle: title }) });
+        if (token !== invDateToken) return;
+        invDates = res.dates || [];
+        renderInvDates();
+      } catch (e) {
+        if (token !== invDateToken) return;
+        box.textContent = 'دریافت تاریخ‌ها ناموفق بود: ' + e.message;
+      }
+    }
+
+    function renderInvDates() {
+      const box = $('invDates');
+      box.innerHTML = '';
+      box.className = 'box';
+      if (!invDates.length) {
+        box.className = 'box muted';
+        box.textContent = 'برای این رویداد هیچ ورودی ثبت نشده است.';
+        return;
+      }
+      invDates.forEach((d, i) => {
+        const label = document.createElement('label');
+        const r = document.createElement('input');
+        r.type = 'radio';
+        r.name = 'invDate';
+        r.value = String(i);
+        r.addEventListener('change', updateInvGo);
+        label.appendChild(r);
+        label.appendChild(document.createTextNode(' ' + d.jalaliDate + '  (' + faNum(d.count) + ' ردیف)'));
+        box.appendChild(label);
+      });
+    }
+
+    function getSelectedInvDate() {
+      const r = document.querySelector('input[name=invDate]:checked');
+      return r ? invDates[Number(r.value)] : null;
+    }
+
+    function toLatin(t) {
+      return String(t || '')
+        .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x06F0))
+        .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x0660));
+    }
+
+    function clockOk(t) {
+      const m = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*$/.exec(toLatin(t));
+      return !!m && Number(m[1]) <= 23 && Number(m[2]) <= 59 && (!m[3] || Number(m[3]) <= 59);
+    }
+
+    function addBell(defaultStart = '', defaultEnd = '') {
+      const wrap = $('bells');
+      const row = document.createElement('div');
+      row.className = 'bell';
+      row.innerHTML =
+        '<span class="n"></span>' +
+        '<span>از</span><input type="text" class="start" placeholder="12:00" maxlength="8" value="' + defaultStart + '">' +
+        '<span>تا</span><input type="text" class="end" placeholder="13:15" maxlength="8" value="' + defaultEnd + '">' +
+        '<button type="button" class="link-del" title="حذف این زنگ">✕ حذف</button>';
+      row.querySelector('button').addEventListener('click', () => {
+        if (wrap.children.length > 1) {
+          wrap.removeChild(row);
+          numberBells();
+          updateInvGo();
+        }
+      });
+      row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', updateInvGo));
+      wrap.appendChild(row);
+      numberBells();
+      updateInvGo();
+    }
+
+    function numberBells() {
+      const rows = $('bells').children;
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].querySelector('.n').textContent = 'زنگ ' + faNum(i + 1);
+      }
+      $('addBell').disabled = rows.length >= 10;
+    }
+
+    function readBells() {
+      return Array.from($('bells').children).map(r => ({
+        start: r.querySelector('.start').value,
+        end: r.querySelector('.end').value,
+      }));
+    }
+
+    function updateInvGo() {
+      document.querySelectorAll('#bells input').forEach(inp => {
+        inp.classList.toggle('bad', inp.value.trim() !== '' && !clockOk(inp.value));
+      });
+      const bellsOk = readBells().every(b => clockOk(b.start) && clockOk(b.end));
+      let cutoffOk = true;
+      if (invReportMode === 'hoosh') {
+        const cv = $('hooshCutoff').value;
+        cutoffOk = clockOk(cv);
+        $('hooshCutoff').classList.toggle('bad', cv.trim() !== '' && !cutoffOk);
+      } else {
+        $('hooshCutoff').classList.remove('bad');
+      }
+      $('invGo').disabled = !(invSelectedTitle && getSelectedInvDate() && bellsOk && cutoffOk && $('invConfirm').checked);
+    }
+
+    $('addBell').addEventListener('click', () => addBell());
+    $('invConfirm').addEventListener('change', updateInvGo);
+
+    async function openFile(filePath, reveal = false) {
+      try {
+        await api('/api/open-file', { method: 'POST', body: JSON.stringify({ filePath, reveal }) });
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    $('invGo').addEventListener('click', async () => {
+      const d = getSelectedInvDate();
+      const payload = {
+        eventTitle: invSelectedTitle,
+        jalaliDate: d.jalaliDate,
+        gregorianDate: d.gregorianDate,
+        reportMode: invReportMode,
+        bell1Cutoff: invReportMode === 'hoosh' ? $('hooshCutoff').value : null,
+        bells: readBells(),
+      };
+      $('invGo').disabled = true;
+      showBoxMsg('invMsg', 'info', '<span class="spinner"></span> در حال دریافت داده‌ها از الوکام و ساخت فایل اکسل گزارش فاکتور...', true);
+      try {
+        const res = await api('/api/invoice-report', { method: 'POST', body: JSON.stringify(payload) });
+        renderInvoiceResult(res);
+      } catch (e) {
+        showBoxMsg('invMsg', 'err', 'ساخت گزارش ناموفق بود:\n' + e.message);
+      } finally {
+        updateInvGo();
+      }
+    });
+
+    function renderInvoiceResult(res) {
+      const box = $('invMsg');
+      box.innerHTML = '';
+      const hasProblems = res.qcAllOk === false || res.negative > 0 || res.bells.some(b => b.over60 > 0);
+      box.className = 'msg ' + (res.qcAllOk && !hasProblems ? 'ok' : 'warn');
+
+      const title = document.createElement('div');
+      title.style.fontWeight = '700';
+      title.textContent = '✓ فایل گزارش فاکتور با موفقیت ساخته شد: ' + res.fileName;
+      box.appendChild(title);
+
+      const bar = document.createElement('div');
+      bar.className = 'actions-bar';
+      const bOpen = document.createElement('button');
+      bOpen.className = 'btn sm';
+      bOpen.textContent = '📂 باز کردن فایل اکسل';
+      bOpen.onclick = () => openFile(res.filePath, false);
+      const bDir = document.createElement('button');
+      bDir.className = 'btn secondary sm';
+      bDir.textContent = '📁 نمایش در پوشه';
+      bDir.onclick = () => openFile(res.filePath, true);
+      bar.appendChild(bOpen);
+      bar.appendChild(bDir);
+      if (res.googleSheetUrl) {
+        const bGs = document.createElement('button');
+        bGs.className = 'btn sm';
+        bGs.style.background = '#16a34a';
+        bGs.style.borderColor = '#16a34a';
+        bGs.textContent = '📊 باز کردن گوگل‌شیت';
+        bGs.onclick = () => window.open(res.googleSheetUrl, '_blank');
+        const bCopy = document.createElement('button');
+        bCopy.className = 'btn secondary sm';
+        bCopy.textContent = '📋 کپی لینک گوگل‌شیت';
+        bCopy.onclick = () => { navigator.clipboard.writeText(res.googleSheetUrl); bCopy.textContent = '✓ کپی شد'; setTimeout(() => { bCopy.textContent = '📋 کپی لینک گوگل‌شیت'; }, 1800); };
+        bar.append(bGs, bCopy);
+      }
+      box.appendChild(bar);
+      if (res.googleSheetError) {
+        const gErr = document.createElement('div');
+        gErr.className = 'hint';
+        gErr.style.color = '#92400e';
+        gErr.style.marginTop = '8px';
+        gErr.textContent = '⚠️ فایل اکسل ساخته شد اما ساخت گوگل‌شیت ناموفق بود: ' + res.googleSheetError;
+        box.appendChild(gErr);
+      }
+
+      const t = document.createElement('table');
+      t.innerHTML = '<tr><th>زنگ</th><th>ساعت</th><th>تعداد کاربر</th><th>جمع گزارش</th><th>محدودشده</th></tr>';
+      res.bells.forEach(b => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td>${b.name}</td>` +
+          `<td><bdi>${b.startText}</bdi> تا <bdi>${b.endText}</bdi></td>` +
+          `<td>${faNum(b.users)}</td>` +
+          `<td class="num">${b.totalText}</td>` +
+          `<td>${faNum(b.capped)}${b.over60 ? ' (' + faNum(b.over60) + ' بیش از ۱ دقیقه)' : ''}</td>`;
+        t.appendChild(tr);
+      });
+      const trSum = document.createElement('tr');
+      trSum.style.fontWeight = '700';
+      trSum.innerHTML = `<td>مجموع زنگ‌ها</td><td></td><td>${faNum(res.totalUsers)}</td><td class="num">${res.grandTotalText}</td><td></td>`;
+      t.appendChild(trSum);
+      box.appendChild(t);
+
+      const lines = [
+        '• مدل محاسبه: ' + (res.reportModeLabel || 'استاندارد'),
+        '• ردیف‌های الوکام برای این تاریخ: ' + faNum(res.rowCount),
+        '• اتصال ناقص (بدون ورود یا خروج): ' + faNum(res.incomplete),
+        '• خروج قبل از ورود: ' + faNum(res.negative),
+        '• ردیف تکراری: ' + faNum(res.duplicates),
+        '• ورودها / خروج‌هایی که ثانیه دارند: ' + faNum(res.loginsWithSeconds) + ' / ' + faNum(res.exitsWithSeconds),
+      ];
+      if (res.ignoredBeforeCutoff) lines.push('• رکوردهای نادیده‌گرفته‌شده (خروج قبل از شرط ماندن زنگ ۱): ' + faNum(res.ignoredBeforeCutoff));
+      if (res.otherDate) lines.push('• ردیف با تاریخ دیگر (کنار گذاشته شد): ' + faNum(res.otherDate));
+      if (res.qcAllOk) lines.push('• کنترل‌های داخلی برنامه: همه درست است. (فرمول‌های شیت «پارامترها» با باز کردن فایل در اکسل به‌روزرسانی می‌شوند.)');
+      else lines.push('• هشدار: یکی از کنترل‌ها نیاز به بررسی دارد؛ شیت «پارامترها» را چک کنید.');
+      if (res.negative > 0 || res.bells.some(b => b.over60 > 0)) {
+        lines.push('• توجه: موارد ارجاع به مدیر داده وجود دارد؛ لاگ شیت «پارامترها» را ببینید.');
+      }
+      const p = document.createElement('div');
+      p.style.whiteSpace = 'pre-wrap';
+      p.style.fontSize = '12.5px';
+      p.textContent = lines.join('\n');
+      box.appendChild(p);
+    }
+
+    /* ---------- گزارش تردد رویداد ---------- */
+    async function onTrEventSelect(title) {
+      if (!title) return;
+      const changed = title !== trSelectedTitle;
+      trSelectedTitle = title;
+      renderEventSelect('trFilter', 'trEvent', trSelectedTitle, onTrEventSelect);
+      if (!changed && trDates.length) return;
+      trDates = [];
+      updateTrGo();
+      const box = $('trDates');
+      box.className = 'box muted';
+      box.innerHTML = '<span class="spinner"></span> در حال دریافت تاریخ‌های این رویداد...';
+      const token = ++trDateToken;
+      try {
+        const res = await api('/api/event-dates', { method: 'POST', body: JSON.stringify({ eventTitle: title }) });
+        if (token !== trDateToken) return;
+        trDates = res.dates || [];
+        renderTrDates();
+      } catch (e) {
+        if (token !== trDateToken) return;
+        box.textContent = 'دریافت تاریخ‌ها ناموفق بود: ' + e.message;
+      }
+    }
+
+    function renderTrDates() {
+      const box = $('trDates');
+      box.innerHTML = '';
+      box.className = 'box';
+      if (!trDates.length) {
+        box.className = 'box muted';
+        box.textContent = 'برای این رویداد هیچ ورودی ثبت نشده است.';
+        updateTrGo();
+        return;
+      }
+      trDates.forEach((d, i) => {
+        const label = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'trDateCb';
+        cb.value = String(i);
+        cb.disabled = $('trAllDates').checked;
+        cb.addEventListener('change', updateTrGo);
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(' ' + d.jalaliDate + '  (' + faNum(d.count) + ' ردیف)'));
+        box.appendChild(label);
+      });
+      updateTrGo();
+    }
+
+    $('trAllDates').addEventListener('change', () => {
+      const all = $('trAllDates').checked;
+      document.querySelectorAll('.trDateCb').forEach(cb => { cb.disabled = all; });
+      updateTrGo();
+    });
+
+    function updateTrGo() {
+      const all = $('trAllDates').checked;
+      const anyChecked = document.querySelectorAll('.trDateCb:checked').length > 0;
+      $('trGo').disabled = !(trSelectedTitle && trDates.length > 0 && (all || anyChecked));
+    }
+
+    $('trGo').addEventListener('click', async () => {
+      const all = $('trAllDates').checked;
+      const selected = Array.from(document.querySelectorAll('.trDateCb:checked')).map(cb => trDates[Number(cb.value)]);
+      $('trGo').disabled = true;
+      showBoxMsg('trMsg', 'info', '<span class="spinner"></span> در حال ساخت فایل اکسل گزارش تردد...', true);
+      try {
+        const res = await api('/api/traffic-report', {
+          method: 'POST',
+          body: JSON.stringify({ eventTitle: trSelectedTitle, allDates: all, selectedDates: selected }),
+        });
+        const box = $('trMsg');
+        box.className = 'msg ok';
+        box.innerHTML = '';
+        const div = document.createElement('div');
+        const st1 = document.createElement('strong');
+        st1.textContent = '✓ فایل ساخته شد: ';
+        const fnSpan = document.createTextNode(res.fileName || '');
+        const br = document.createElement('br');
+        const rcLbl = document.createTextNode('تعداد ردیف‌ها: ');
+        const st2 = document.createElement('strong');
+        st2.textContent = faNum(res.rowCount);
+        div.append(st1, fnSpan, br, rcLbl, st2);
+        box.appendChild(div);
+        const bar = document.createElement('div');
+        bar.className = 'actions-bar';
+        const b1 = document.createElement('button');
+        b1.className = 'btn sm';
+        b1.textContent = '📂 باز کردن فایل اکسل';
+        b1.onclick = () => openFile(res.filePath, false);
+        const b2 = document.createElement('button');
+        b2.className = 'btn secondary sm';
+        b2.textContent = '📁 نمایش در پوشه';
+        b2.onclick = () => openFile(res.filePath, true);
+        bar.appendChild(b1);
+        bar.appendChild(b2);
+        if (res.googleSheetUrl) {
+          const bGs = document.createElement('button');
+          bGs.className = 'btn sm';
+          bGs.style.background = '#16a34a';
+          bGs.style.borderColor = '#16a34a';
+          bGs.textContent = '📊 باز کردن گوگل‌شیت';
+          bGs.onclick = () => window.open(res.googleSheetUrl, '_blank');
+          const bCopy = document.createElement('button');
+          bCopy.className = 'btn secondary sm';
+          bCopy.textContent = '📋 کپی لینک گوگل‌شیت';
+          bCopy.onclick = () => { navigator.clipboard.writeText(res.googleSheetUrl); bCopy.textContent = '✓ کپی شد'; setTimeout(() => { bCopy.textContent = '📋 کپی لینک گوگل‌شیت'; }, 1800); };
+          bar.append(bGs, bCopy);
+        }
+        box.appendChild(bar);
+        if (res.googleSheetError) {
+          const gErr = document.createElement('div');
+          gErr.className = 'hint';
+          gErr.style.color = '#92400e';
+          gErr.style.marginTop = '8px';
+          gErr.textContent = '⚠️ فایل اکسل ساخته شد اما ساخت گوگل‌شیت ناموفق بود: ' + res.googleSheetError;
+          box.appendChild(gErr);
+        }
+      } catch (e) {
+        showBoxMsg('trMsg', 'err', 'ساخت گزارش ناموفق بود:\n' + e.message);
+      } finally {
+        updateTrGo();
+      }
+    });
+
+    /* ---------- داشبورد زنده ---------- */
+    let liveEventsData = [];
+    let liveFilterMode = 'all';
+
+    async function loadLiveDashboard(silent = false) {
+      if (!silent) {
+        $('liveUpdatedAt').innerHTML = '<span class="spinner"></span> در حال دریافت وضعیت زنده از الوکام...';
+      }
+      $('liveMsg').className = '';
+      $('liveMsg').textContent = '';
+      try {
+        const res = await api('/api/live-dashboard');
+        const s = res.summary || {};
+        liveEventsData = res.events || [];
+        lastLiveFetchMs = Date.now();
+        $('liveUpdatedAt').textContent = 'آخرین بروزرسانی: ' + (res.updatedAt || '');
+        updateLiveClockDisplay();
+        $('kpiOnline').textContent = faNum(s.totalOnlineUsers || 0);
+        $('kpiRegistered').textContent = 'کل کاربران ثبت‌شده: ' + faNum(s.totalRegisteredUsers || 0);
+        $('kpiLiveRooms').textContent = faNum(s.liveWithUsers || 0);
+        $('kpiActive').textContent = faNum(s.activeEvents || 0);
+        $('kpiTotalEvents').textContent = 'از کل ' + faNum(s.totalEvents || 0) + ' رویداد';
+        $('kpiEnded').textContent = faNum(s.endedEvents || 0);
+        renderLiveGrid();
+      } catch (e) {
+        $('liveUpdatedAt').textContent = 'بروزرسانی ناموفق';
+        showBoxMsg('liveMsg', 'err', e.message);
+      }
+    }
+
+    function renderLiveGrid() {
+      const q = $('liveSearch').value.trim().toLowerCase();
+      const filtered = liveEventsData.filter(ev => {
+        if (liveFilterMode === 'online' && !(ev.onlineUser > 0)) return false;
+        if (liveFilterMode === 'active' && ev.isEnded) return false;
+        if (liveFilterMode === 'ended' && !ev.isEnded) return false;
+        if (q && ev.title.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+
+      const grid = $('liveGrid');
+      grid.innerHTML = '';
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="card muted" style="grid-column:1/-1; text-align:center;">رویدادی با این فیلتر یافت نشد.</div>';
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      filtered.forEach(ev => {
+        const card = document.createElement('div');
+        card.className = 'live-card' + (ev.onlineUser > 0 ? ' online' : (ev.isEnded ? ' ended' : ''));
+
+        const head = document.createElement('div');
+        head.className = 'live-card-head';
+        const title = document.createElement('div');
+        title.className = 'live-card-title';
+        title.textContent = ev.title;
+
+        const badge = document.createElement('span');
+        const kind = ev.statusKind || (ev.onlineUser > 0 ? 'live' : (ev.isEnded ? 'ended' : 'active'));
+        badge.className = 'status-badge ' + kind;
+        if (kind === 'live') {
+          const dot = document.createElement('span');
+          dot.className = 'live-dot';
+          badge.append(dot, document.createTextNode(' ' + (ev.statusLabel || 'در حال برگزاری')));
+        } else {
+          badge.textContent = ev.statusLabel || (ev.isEnded ? 'پایان یافته' : 'فعال');
+        }
+        head.append(title, badge);
+
+        const stats = document.createElement('div');
+        stats.className = 'live-stat-row';
+        const onl = document.createElement('div');
+        onl.innerHTML = `<span class="live-online-num">${faNum(ev.onlineUser)}</span> <span class="muted" style="font-size:12px;">آنلاین</span>`;
+        const tot = document.createElement('div');
+        tot.className = 'muted';
+        tot.style.fontSize = '12px';
+        tot.textContent = `ثبت‌شده: ${faNum(ev.userCount)}`;
+        stats.append(onl, tot);
+
+        const pct = ev.userCount > 0 ? Math.min(100, Math.round((ev.onlineUser / ev.userCount) * 100)) : (ev.onlineUser > 0 ? 100 : 0);
+        const prog = document.createElement('div');
+        prog.className = 'live-progress';
+        const bar = document.createElement('div');
+        bar.style.width = pct + '%';
+        prog.appendChild(bar);
+
+        const foot = document.createElement('div');
+        foot.className = 'live-card-foot';
+        const dt = document.createElement('span');
+        dt.className = 'arch-meta';
+        dt.textContent = ev.startedAtJalali ? ('شروع: ' + ev.startedAtJalali) : '';
+
+        const btns = document.createElement('div');
+        btns.style.display = 'flex';
+        btns.style.gap = '5px';
+        btns.style.flexWrap = 'wrap';
+        const isInactive = ev.statusKind === 'cancelled' || ev.statusKind === 'ended';
+        const bToggle = document.createElement('button');
+        bToggle.className = 'btn sm';
+        bToggle.style.background = isInactive ? '#16a34a' : '#dc2626';
+        bToggle.style.borderColor = isInactive ? '#16a34a' : '#dc2626';
+        bToggle.textContent = isInactive ? 'فعال کنید' : 'غیرفعال کنید';
+        bToggle.onclick = async () => {
+          const targetActive = isInactive;
+          bToggle.disabled = true;
+          try {
+            await api('/api/events/status', {
+              method: 'POST',
+              body: JSON.stringify({ eventId: ev.id, active: targetActive }),
+            });
+            showBoxMsg('liveMsg', 'ok', `وضعیت «${ev.title}» به ${targetActive ? 'فعال' : 'غیرفعال'} تغییر یافت.`);
+            await loadLiveDashboard(true);
+            loadEvents();
+          } catch (e) {
+            showBoxMsg('liveMsg', 'err', e.message);
+            bToggle.disabled = false;
+          }
+        };
+        const bSch = document.createElement('button');
+        bSch.className = 'btn secondary sm';
+        bSch.title = 'زمان‌بندی خودکار';
+        bSch.textContent = '⏰';
+        bSch.onclick = () => {
+          switchTab('scheduler');
+          if (ev.id) $('schEvent').value = String(ev.id);
+        };
+        const bInv = document.createElement('button');
+        bInv.className = 'btn secondary sm';
+        bInv.textContent = '🧾 فاکتور';
+        bInv.onclick = () => { switchTab('invoice'); onInvEventSelect(ev.title); };
+        btns.append(bToggle, bSch, bInv);
+        if (ev.onlineUser > 0) {
+          const bTerm = document.createElement('button');
+          bTerm.className = 'btn danger sm';
+          bTerm.title = 'بستن فوری جلسه در حال اجرا';
+          bTerm.textContent = '⏹️';
+          bTerm.onclick = async () => {
+            if (!confirm(`جلسهٔ در حال اجرای «${ev.title}» بسته شود؟`)) return;
+            try {
+              await api('/api/events/terminate', {
+                method: 'POST',
+                body: JSON.stringify({ eventId: ev.id }),
+              });
+              showBoxMsg('liveMsg', 'warn', `جلسهٔ «${ev.title}» بسته شد.`);
+              await loadLiveDashboard(true);
+            } catch (e) {
+              showBoxMsg('liveMsg', 'err', e.message);
+            }
+          };
+          btns.appendChild(bTerm);
+        }
+        foot.append(dt, btns);
+
+        card.append(head, stats, prog, foot);
+        frag.appendChild(card);
+      });
+      grid.appendChild(frag);
+    }
+
+    $('liveSearch').addEventListener('input', renderLiveGrid);
+    $('liveRefreshBtn').addEventListener('click', () => loadLiveDashboard(false));
+    $('liveInterval').addEventListener('change', startLiveTimer);
+    document.querySelectorAll('#liveFilterBar .tag-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#liveFilterBar .tag-chip').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        liveFilterMode = btn.dataset.lfilter;
+        renderLiveGrid();
+      });
+    });
+
+    /* ---------- زمان‌بندی اتاق‌ها ---------- */
+    const IR_DAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+    let schSelectedDays = new Set([5]); // پیش‌فرض پنجشنبه
+    let schRules = [];
+
+    function renderSchedulerDays() {
+      const bar = $('schDaysBar');
+      bar.innerHTML = '';
+      IR_DAYS.forEach((name, idx) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tag-chip' + (schSelectedDays.has(idx) ? ' active' : '');
+        chip.textContent = name;
+        chip.onclick = () => {
+          if (schSelectedDays.has(idx)) schSelectedDays.delete(idx);
+          else schSelectedDays.add(idx);
+          renderSchedulerDays();
+        };
+        bar.appendChild(chip);
+      });
+    }
+    $('schBtnThu').addEventListener('click', () => { schSelectedDays = new Set([5]); renderSchedulerDays(); });
+    $('schBtnAllDays').addEventListener('click', () => { schSelectedDays = new Set([0,1,2,3,4,5,6]); renderSchedulerDays(); });
+    $('schBtnClearDays').addEventListener('click', () => { schSelectedDays = new Set(); renderSchedulerDays(); });
+
+    function renderSchedulerEventOptions() {
+      const sel = $('schEvent');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = '';
+      if (!allEvents.length) {
+        const o = document.createElement('option');
+        o.value = '';
+        o.textContent = 'ابتدا کلید API را تنظیم یا رویدادها را بروزرسانی کنید.';
+        sel.appendChild(o);
+        return;
+      }
+      allEvents.forEach(ev => {
+        const o = document.createElement('option');
+        o.value = String(ev.id);
+        o.textContent = `${ev.title} (${ev.statusLabel || ev.status || 'فعال'})`;
+        if (String(ev.id) === prev) o.selected = true;
+        sel.appendChild(o);
+      });
+    }
+
+    async function loadScheduler() {
+      renderSchedulerEventOptions();
+      try {
+        const res = await api('/api/schedules');
+        schRules = res.schedules || [];
+        renderSchedulerList();
+      } catch (e) {
+        showBoxMsg('schListMsg', 'err', e.message);
+      }
+    }
+
+    function renderSchedulerList() {
+      $('schCountLabel').textContent = faNum(schRules.length) + ' قانون';
+      const wrap = $('schListWrap');
+      wrap.innerHTML = '';
+      if (!schRules.length) {
+        wrap.innerHTML = '<div class="box muted">هنوز هیچ زمان‌بندی ثبت نشده است.</div>';
+        return;
+      }
+      const tbl = document.createElement('table');
+      tbl.innerHTML = '<tr><th>اتاق</th><th>روزها</th><th>فعال‌سازی</th><th>غیرفعال‌سازی</th><th>وضعیت / آخرین اجرا</th><th>عملیات</th></tr>';
+      schRules.forEach(r => {
+        const tr = document.createElement('tr');
+        const tdEv = document.createElement('td');
+        tdEv.style.fontWeight = '600';
+        tdEv.textContent = r.eventTitle;
+
+        const tdDays = document.createElement('td');
+        tdDays.textContent = (r.days && r.days.length) ? r.days.map(d => IR_DAYS[d]).join('، ') : 'همه روزها';
+
+        const tdAct = document.createElement('td');
+        tdAct.className = 'num';
+        tdAct.textContent = r.activateTime || '—';
+
+        const tdDeact = document.createElement('td');
+        tdDeact.className = 'num';
+        tdDeact.textContent = (r.deactivateTime || '—') + (r.terminateOnDeactivate && r.deactivateTime ? ' (+بستن)' : '');
+
+        const tdRes = document.createElement('td');
+        tdRes.style.fontSize = '11.5px';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!r.enabled;
+        cb.onchange = async () => {
+          await api('/api/schedules/toggle', { method: 'POST', body: JSON.stringify({ id: r.id, enabled: cb.checked }) });
+          await loadScheduler();
+        };
+        const lbl = document.createElement('label');
+        lbl.style.display = 'flex';
+        lbl.style.alignItems = 'center';
+        lbl.style.gap = '6px';
+        lbl.style.cursor = 'pointer';
+        lbl.append(cb, document.createTextNode(r.enabled ? 'فعال' : 'متوقف'));
+        tdRes.appendChild(lbl);
+        if (r.lastResult) {
+          const resDiv = document.createElement('div');
+          resDiv.className = 'muted';
+          resDiv.style.marginTop = '4px';
+          resDiv.textContent = r.lastResult;
+          tdRes.appendChild(resDiv);
+        }
+
+        const tdOps = document.createElement('td');
+        const ops = document.createElement('div');
+        ops.className = 'arch-actions';
+        const bTestOn = document.createElement('button');
+        bTestOn.className = 'btn secondary sm';
+        bTestOn.title = 'تست فوری فعال‌سازی';
+        bTestOn.textContent = '🟢';
+        bTestOn.onclick = async () => {
+          try {
+            await api('/api/events/status', { method: 'POST', body: JSON.stringify({ eventId: r.eventId, active: true }) });
+            showBoxMsg('schListMsg', 'ok', `تست فعال‌سازی برای «${r.eventTitle}» با موفقیت انجام شد.`);
+          } catch (e) { showBoxMsg('schListMsg', 'err', e.message); }
+        };
+        const bTestOff = document.createElement('button');
+        bTestOff.className = 'btn secondary sm';
+        bTestOff.title = 'تست فوری غیرفعال‌سازی';
+        bTestOff.textContent = '🔴';
+        bTestOff.onclick = async () => {
+          try {
+            await api('/api/events/status', { method: 'POST', body: JSON.stringify({ eventId: r.eventId, active: false }) });
+            showBoxMsg('schListMsg', 'warn', `تست غیرفعال‌سازی برای «${r.eventTitle}» با موفقیت انجام شد.`);
+          } catch (e) { showBoxMsg('schListMsg', 'err', e.message); }
+        };
+        const bDel = document.createElement('button');
+        bDel.className = 'btn danger sm';
+        bDel.title = 'حذف';
+        bDel.textContent = '🗑️';
+        bDel.onclick = async () => {
+          if (!confirm(`زمان‌بندی «${r.eventTitle}» حذف شود؟`)) return;
+          await api('/api/schedules/delete', { method: 'POST', body: JSON.stringify({ id: r.id }) });
+          await loadScheduler();
+        };
+        ops.append(bTestOn, bTestOff, bDel);
+        tdOps.appendChild(ops);
+
+        tr.append(tdEv, tdDays, tdAct, tdDeact, tdRes, tdOps);
+        tbl.appendChild(tr);
+      });
+      wrap.appendChild(tbl);
+    }
+
+    $('schAddBtn').addEventListener('click', async () => {
+      const eid = Number($('schEvent').value || 0);
+      const evObj = allEvents.find(e => Number(e.id) === eid);
+      if (!eid || !evObj) {
+        showBoxMsg('schFormMsg', 'err', 'لطفاً یک اتاق انتخاب کنید.');
+        return;
+      }
+      try {
+        await api('/api/schedules/save', {
+          method: 'POST',
+          body: JSON.stringify({
+            eventId: eid,
+            eventTitle: evObj.title,
+            days: Array.from(schSelectedDays),
+            activateTime: $('schActTime').value.trim(),
+            deactivateTime: $('schDeactTime').value.trim(),
+            terminateOnDeactivate: $('schTermCheck').checked,
+            enabled: true,
+          }),
+        });
+        showBoxMsg('schFormMsg', 'ok', 'زمان‌بندی با موفقیت ذخیره شد.');
+        await loadScheduler();
+      } catch (e) {
+        showBoxMsg('schFormMsg', 'err', e.message);
+      }
+    });
+    $('schRefreshBtn').addEventListener('click', async () => { await loadEvents(); await loadScheduler(); });
+    renderSchedulerDays();
+
+    /* ---------- آرشیو گزارش‌ها ---------- */
+    let archiveFiles = [];
+    let archiveAllTags = [];
+    let selectedTagFilter = '';
+    let tagEditFile = null;
+    let tagEditList = [];
+
+    async function loadArchive() {
+      const wrap = $('archListWrap');
+      wrap.innerHTML = '<div class="muted" style="padding:12px 0;"><span class="spinner"></span> در حال بارگذاری فهرست گزارش‌ها...</div>';
+      $('archMsg').className = '';
+      $('archMsg').textContent = '';
+      try {
+        const res = await api('/api/archive');
+        archiveFiles = res.files || [];
+        archiveAllTags = res.allTags || [];
+        if (selectedTagFilter && !archiveAllTags.includes(selectedTagFilter)) {
+          selectedTagFilter = '';
+        }
+        $('archDirLabel').textContent = 'مسیر پوشه: ' + (res.outputDir || '');
+        renderArchTagBar();
+        renderArchive();
+      } catch (e) {
+        wrap.innerHTML = '';
+        showBoxMsg('archMsg', 'err', 'خطا در خواندن آرشیو: ' + e.message);
+      }
+    }
+
+    function renderArchTagBar() {
+      const bar = $('archTagBar');
+      bar.innerHTML = '';
+      if (!archiveAllTags.length) return;
+      const counts = {};
+      archiveFiles.forEach(f => (f.tags || []).forEach(t => { counts[t] = (counts[t] || 0) + 1; }));
+
+      const allChip = document.createElement('button');
+      allChip.type = 'button';
+      allChip.className = 'tag-chip' + (selectedTagFilter === '' ? ' active' : '');
+      allChip.textContent = 'همه تگ‌ها';
+      allChip.onclick = () => { selectedTagFilter = ''; renderArchTagBar(); renderArchive(); };
+      bar.appendChild(allChip);
+
+      archiveAllTags.forEach(t => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tag-chip' + (selectedTagFilter === t ? ' active' : '');
+        chip.textContent = `🏷️ ${t} (${faNum(counts[t] || 0)})`;
+        chip.onclick = () => {
+          selectedTagFilter = (selectedTagFilter === t) ? '' : t;
+          renderArchTagBar();
+          renderArchive();
+        };
+        bar.appendChild(chip);
+      });
+    }
+
+    function renderArchive() {
+      const q = $('archSearch').value.trim().toLowerCase();
+      const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+      const tf = $('archTypeFilter').value;
+      const filtered = archiveFiles.filter(f => {
+        if (tf !== 'all' && f.reportType !== tf) return false;
+        if (selectedTagFilter && !(f.tags || []).includes(selectedTagFilter)) return false;
+        if (terms.length) {
+          const hay = (f.fileName + ' ' + (f.tags || []).join(' ')).toLowerCase();
+          if (!terms.every(term => hay.includes(term))) return false;
+        }
+        return true;
+      });
+
+      $('archCount').textContent = `نمایش ${faNum(filtered.length)} از ${faNum(archiveFiles.length)} فایل`;
+      const wrap = $('archListWrap');
+      wrap.innerHTML = '';
+
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="box muted">هیچ فایل گزارشی با این فیلتر پیدا نشد.</div>';
+        updateArchDeleteBtn();
+        return;
+      }
+
+      const tbl = document.createElement('table');
+      const thead = document.createElement('tr');
+      thead.innerHTML =
+        '<th style="width:32px; text-align:center;"><input type="checkbox" id="archSelectAll" title="انتخاب همه"></th>' +
+        '<th>نام فایل و تگ‌ها</th>' +
+        '<th style="width:70px;">نوع</th>' +
+        '<th style="width:134px;">تاریخ تغییر</th>' +
+        '<th style="width:76px;">حجم</th>' +
+        '<th style="width:265px;">عملیات</th>';
+      tbl.appendChild(thead);
+
+      filtered.forEach(f => {
+        const tr = document.createElement('tr');
+
+        const tdCb = document.createElement('td');
+        tdCb.style.textAlign = 'center';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.className = 'archCb';
+        cb.value = f.filePath;
+        cb.addEventListener('change', updateArchDeleteBtn);
+        tdCb.appendChild(cb);
+        tr.appendChild(tdCb);
+
+        const tdName = document.createElement('td');
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'arch-name';
+        nameDiv.textContent = f.fileName;
+        tdName.appendChild(nameDiv);
+        if (f.tags && f.tags.length) {
+          const tList = document.createElement('div');
+          tList.className = 'tag-row-list';
+          f.tags.forEach(tag => {
+            const pill = document.createElement('span');
+            pill.className = 'tag-pill';
+            pill.title = 'فیلتر بر اساس این تگ';
+            pill.textContent = tag;
+            pill.onclick = () => {
+              selectedTagFilter = (selectedTagFilter === tag) ? '' : tag;
+              renderArchTagBar();
+              renderArchive();
+            };
+            const xBtn = document.createElement('span');
+            xBtn.className = 'x';
+            xBtn.textContent = '×';
+            xBtn.title = 'حذف تگ';
+            xBtn.onclick = async (ev) => {
+              ev.stopPropagation();
+              const nextTags = f.tags.filter(t => t !== tag);
+              try {
+                await api('/api/archive/tags', {
+                  method: 'POST',
+                  body: JSON.stringify({ filePath: f.filePath, tags: nextTags }),
+                });
+                await loadArchive();
+              } catch (e) {
+                showBoxMsg('archMsg', 'err', e.message);
+              }
+            };
+            pill.appendChild(xBtn);
+            tList.appendChild(pill);
+          });
+          tdName.appendChild(tList);
+        }
+        tr.appendChild(tdName);
+
+        const tdType = document.createElement('td');
+        const badge = document.createElement('span');
+        badge.className = 'badge ' + f.reportType;
+        badge.textContent = f.reportLabel;
+        tdType.appendChild(badge);
+        tr.appendChild(tdType);
+
+        const tdDate = document.createElement('td');
+        tdDate.className = 'num arch-meta';
+        tdDate.textContent = f.modifiedAt;
+        tr.appendChild(tdDate);
+
+        const tdSize = document.createElement('td');
+        tdSize.className = 'num arch-meta';
+        tdSize.textContent = f.sizeText;
+        tr.appendChild(tdSize);
+
+        const tdAct = document.createElement('td');
+        const act = document.createElement('div');
+        act.className = 'arch-actions';
+
+        const bOpen = document.createElement('button');
+        bOpen.className = 'btn sm';
+        bOpen.textContent = 'باز کردن';
+        bOpen.onclick = () => openFile(f.filePath, false);
+
+        const bGs = document.createElement('button');
+        bGs.className = 'btn sm';
+        if (f.googleSheetUrl) {
+          bGs.style.background = '#16a34a';
+          bGs.style.borderColor = '#16a34a';
+          bGs.title = 'باز کردن در گوگل‌شیت';
+          bGs.textContent = '📊';
+          bGs.onclick = () => window.open(f.googleSheetUrl, '_blank');
+        } else {
+          bGs.className = 'btn secondary sm';
+          bGs.title = 'آپلود به گوگل‌شیت';
+          bGs.textContent = '☁️';
+          bGs.disabled = !googleConnected;
+          bGs.onclick = async () => {
+            bGs.disabled = true;
+            try {
+              await api('/api/archive/upload-gsheet', {
+                method: 'POST',
+                body: JSON.stringify({ filePath: f.filePath }),
+              });
+              showBoxMsg('archMsg', 'ok', 'فایل در گوگل‌شیت ساخته شد.');
+              await loadArchive();
+            } catch (e) {
+              showBoxMsg('archMsg', 'err', e.message);
+              bGs.disabled = false;
+            }
+          };
+        }
+
+        const bTag = document.createElement('button');
+        bTag.className = 'btn secondary sm';
+        bTag.title = 'افزودن یا ویرایش تگ';
+        bTag.textContent = '🏷️';
+        bTag.onclick = () => openTagModal(f);
+
+        const bDir = document.createElement('button');
+        bDir.className = 'btn secondary sm';
+        bDir.title = 'نمایش در پوشه';
+        bDir.textContent = '📁';
+        bDir.onclick = () => openFile(f.filePath, true);
+
+        const bRen = document.createElement('button');
+        bRen.className = 'btn secondary sm';
+        bRen.title = 'تغییر نام';
+        bRen.textContent = '✏️';
+        bRen.onclick = async () => {
+          const newName = prompt('نام جدید فایل را وارد کنید (بدون پسوند .xlsx):', f.stem);
+          if (newName === null) return;
+          const trimmed = newName.trim();
+          if (!trimmed || trimmed === f.stem) return;
+          try {
+            await api('/api/archive/rename', {
+              method: 'POST',
+              body: JSON.stringify({ filePath: f.filePath, newName: trimmed }),
+            });
+            showBoxMsg('archMsg', 'ok', 'نام فایل با موفقیت تغییر یافت.');
+            await loadArchive();
+          } catch (e) {
+            showBoxMsg('archMsg', 'err', e.message);
+          }
+        };
+
+        const bDel = document.createElement('button');
+        bDel.className = 'btn danger sm';
+        bDel.title = 'حذف فایل';
+        bDel.textContent = '🗑️';
+        bDel.onclick = async () => {
+          if (!confirm(`آیا از حذف فایل «${f.fileName}» مطمئن هستید؟`)) return;
+          try {
+            await api('/api/archive/delete', {
+              method: 'POST',
+              body: JSON.stringify({ filePath: f.filePath }),
+            });
+            showBoxMsg('archMsg', 'warn', `فایل «${f.fileName}» حذف شد.`);
+            await loadArchive();
+          } catch (e) {
+            showBoxMsg('archMsg', 'err', e.message);
+          }
+        };
+
+        act.append(bOpen, bGs, bTag, bDir, bRen, bDel);
+        tdAct.appendChild(act);
+        tr.appendChild(tdAct);
+        tbl.appendChild(tr);
+      });
+
+      wrap.appendChild(tbl);
+      const selAll = $('archSelectAll');
+      if (selAll) {
+        selAll.addEventListener('change', () => {
+          document.querySelectorAll('.archCb').forEach(cb => { cb.checked = selAll.checked; });
+          updateArchDeleteBtn();
+        });
+      }
+      updateArchDeleteBtn();
+    }
+
+    function openTagModal(fileObj) {
+      tagEditFile = fileObj;
+      tagEditList = [...(fileObj.tags || [])];
+      $('tagModalFile').textContent = fileObj.fileName;
+      $('tagNewInput').value = '';
+      renderTagModal();
+      $('tagModal').classList.add('show');
+      setTimeout(() => $('tagNewInput').focus(), 40);
+    }
+
+    function closeTagModal() {
+      $('tagModal').classList.remove('show');
+      tagEditFile = null;
+    }
+
+    function addTagToModalList(raw) {
+      const t = String(raw || '').replace(/\s+/g, ' ').trim();
+      if (!t || t.length > 40) return;
+      if (!tagEditList.some(x => x.toLowerCase() === t.toLowerCase())) {
+        tagEditList.push(t);
+        renderTagModal();
+      }
+      $('tagNewInput').value = '';
+    }
+
+    function renderTagModal() {
+      const cur = $('tagModalCurrent');
+      cur.innerHTML = '';
+      if (!tagEditList.length) {
+        cur.innerHTML = '<span class="muted" style="font-size:12px;">هنوز تگی انتخاب نشده است.</span>';
+      } else {
+        tagEditList.forEach(t => {
+          const pill = document.createElement('span');
+          pill.className = 'tag-chip active';
+          pill.textContent = t + ' ✕';
+          pill.onclick = () => {
+            tagEditList = tagEditList.filter(x => x !== t);
+            renderTagModal();
+          };
+          cur.appendChild(pill);
+        });
+      }
+
+      const sug = $('tagModalSuggest');
+      sug.innerHTML = '';
+      const unused = archiveAllTags.filter(t => !tagEditList.some(x => x.toLowerCase() === t.toLowerCase()));
+      $('tagModalSuggestWrap').style.display = unused.length ? 'block' : 'none';
+      unused.forEach(t => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tag-chip';
+        chip.textContent = '+ ' + t;
+        chip.onclick = () => addTagToModalList(t);
+        sug.appendChild(chip);
+      });
+    }
+
+    $('tagModalClose').addEventListener('click', closeTagModal);
+    $('tagModalCancel').addEventListener('click', closeTagModal);
+    $('tagModal').addEventListener('click', (e) => { if (e.target === $('tagModal')) closeTagModal(); });
+    $('tagAddBtn').addEventListener('click', () => addTagToModalList($('tagNewInput').value));
+    $('tagNewInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTagToModalList($('tagNewInput').value);
+      }
+    });
+    $('tagModalSave').addEventListener('click', async () => {
+      if (!tagEditFile) return;
+      const pending = $('tagNewInput').value.trim();
+      if (pending) addTagToModalList(pending);
+      try {
+        await api('/api/archive/tags', {
+          method: 'POST',
+          body: JSON.stringify({ filePath: tagEditFile.filePath, tags: tagEditList }),
+        });
+        closeTagModal();
+        showBoxMsg('archMsg', 'ok', 'تگ‌ها با موفقیت ذخیره شد.');
+        await loadArchive();
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+
+    function updateArchDeleteBtn() {
+      const n = document.querySelectorAll('.archCb:checked').length;
+      const btn = $('archDeleteSelectedBtn');
+      btn.disabled = n === 0;
+      btn.textContent = n > 0 ? `🗑️ حذف انتخاب‌شده‌ها (${faNum(n)})` : '🗑️ حذف انتخاب‌شده‌ها';
+    }
+
+    $('archSearch').addEventListener('input', renderArchive);
+    $('archTypeFilter').addEventListener('change', renderArchive);
+    $('archRefreshBtn').addEventListener('click', loadArchive);
+    $('archOpenDirBtn').addEventListener('click', async () => {
+      try { await api('/api/open-folder', { method: 'POST', body: '{}' }); } catch (e) { alert(e.message); }
+    });
+    $('archDeleteSelectedBtn').addEventListener('click', async () => {
+      const paths = Array.from(document.querySelectorAll('.archCb:checked')).map(cb => cb.value);
+      if (!paths.length) return;
+      if (!confirm(`آیا از حذف ${faNum(paths.length)} فایل انتخاب‌شده مطمئن هستید؟`)) return;
+      try {
+        await api('/api/archive/delete', { method: 'POST', body: JSON.stringify({ filePaths: paths }) });
+        showBoxMsg('archMsg', 'warn', `${faNum(paths.length)} فایل حذف شد.`);
+        await loadArchive();
+      } catch (e) {
+        showBoxMsg('archMsg', 'err', e.message);
+      }
+    });
+
+    let latestUpdateInfo = null;
+
+    async function checkUpdates(silent = true) {
+      try {
+        const res = await api('/api/update/check');
+        latestUpdateInfo = res;
+        if (res.hasUpdate) {
+          $('updateBannerText').textContent = `نسخهٔ جدید ${res.latestVersion} منتشر شده است` + (res.sizeText ? ` (${res.sizeText})` : '') + '!';
+          $('updateBanner').classList.add('show');
+          if (!silent) {
+            showBoxMsg('updateMsg', 'info', `نسخهٔ جدید ${res.latestVersion} موجود است.` + (res.notes ? `\n${res.notes}` : ''));
+          }
+        } else if (!silent) {
+          showBoxMsg('updateMsg', 'ok', `شما از آخرین نسخه (${res.currentVersion}) استفاده می‌کنید.`);
+        }
+      } catch (e) {
+        if (!silent) showBoxMsg('updateMsg', 'err', e.message);
+      }
+    }
+
+    async function installUpdate() {
+      if (!latestUpdateInfo || !latestUpdateInfo.downloadUrl) {
+        if (latestUpdateInfo && latestUpdateInfo.htmlUrl) window.open(latestUpdateInfo.htmlUrl, '_blank');
+        return;
+      }
+      if (!latestUpdateInfo.isFrozen) {
+        window.open(latestUpdateInfo.htmlUrl, '_blank');
+        return;
+      }
+      const btn = $('btnBannerInstallUpdate');
+      btn.disabled = true;
+      btn.textContent = 'در حال دانلود...';
+      try {
+        await api('/api/update/install', {
+          method: 'POST',
+          body: JSON.stringify({ downloadUrl: latestUpdateInfo.downloadUrl }),
+        });
+        $('updateBannerText').textContent = 'آپدیت دانلود شد؛ برنامه تا لحظاتی دیگر ری‌استارت می‌شود...';
+      } catch (e) {
+        alert(e.message);
+        btn.disabled = false;
+        btn.textContent = '⬇️ دانلود و نصب آپدیت';
+      }
+    }
+
+    $('btnBannerInstallUpdate').addEventListener('click', installUpdate);
+    $('btnCheckUpdate').addEventListener('click', () => checkUpdates(false));
+
+    /* ---------- شروع ---------- */
+    (async function init() {
+      addBell();
+      addBell();
+      const hasKey = await loadSettings();
+      if (hasKey) {
+        loadEvents();
+      } else {
+        $('invEvent').innerHTML = '<div class="muted" style="padding:8px;">ابتدا کلید API را در تنظیمات وارد کنید.</div>';
+        $('trEvent').innerHTML = '<div class="muted" style="padding:8px;">ابتدا کلید API را در تنظیمات وارد کنید.</div>';
+      }
+      setTimeout(() => checkUpdates(true), 2500);
+    })();
+  </script>
+</body>
+</html>
