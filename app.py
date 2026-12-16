@@ -50,7 +50,7 @@ except Exception:
     TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
 APP_NAME = "AlocomReporter"
-APP_VERSION = "3.11.0"
+APP_VERSION = "3.11.1"
 GITHUB_REPO = "AllamehHelli/AlocomReporter"
 GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 ALOCOM_BASE_URL = "https://panel.alocom.co/api/v1"
