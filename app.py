@@ -50,7 +50,7 @@ except Exception:
     TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
 APP_NAME = "AlocomReporter"
-APP_VERSION = "3.11.3"
+APP_VERSION = "3.11.4"
 GITHUB_REPO = "AllamehHelli/AlocomReporter"
 GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 ALOCOM_BASE_URL = "https://panel.alocom.co/api/v1"
@@ -2170,15 +2170,15 @@ def normalize_role(raw_role: str | None, default_role: str = "participant") -> s
 def build_enroll_sample_xlsx() -> bytes:
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = "نمونه ثبت نام"
-    ws.views.sheetView[0].rightToLeft = True
-    headers = ["نام", "نام خانوادگی", "نام کاربری", "شماره تماس", "نقش"]
+    ws.title = "User Group"
+    ws.freeze_panes = "A2"
+    headers = ["username", "password", "name", "surname", "cellphone", "role"]
     ws.append(headers)
     style_header_row(ws, 1, len(headers))
     samples = [
-        ["علی", "رضایی", "ali.rezaei", "09121112233", "participant"],
-        ["سارا", "محمدی", "sara.mohammadi", "09123334455", "assistant"],
-        ["مهدی", "کریمی", "mehdi.karimi", "09125556677", "teacher"],
+        ["10721463819", "10721463819", "یسرا", "پورسلیمان", "", "participant"],
+        ["10721445268", "10721445268", "ستاره", "الوندی", "09121112233", "assistant"],
+        ["mehdi.karimi", "12345678", "مهدی", "کریمی", "09125556677", "teacher"],
     ]
     for row in samples:
         ws.append(row)
@@ -2197,6 +2197,7 @@ def _detect_user_col_map(header_row: list) -> dict[str, int]:
         "name": {"name", "firstname", "first_name", "first name", "نام"},
         "surname": {"surname", "lastname", "last_name", "last name", "نام خانوادگی", "نامخانوادگی", "فامیلی"},
         "username": {"username", "user", "user_name", "نام کاربری", "نامکاربری", "کد ملی", "کدملی"},
+        "password": {"password", "pass", "pwd", "رمز", "رمز عبور", "پسورد"},
         "cellphone": {"cellphone", "phone", "mobile", "tel", "شماره تماس", "موبایل", "تلفن", "شماره"},
         "role": {"role", "access", "نقش", "سطح دسترسی"},
     }
@@ -2266,6 +2267,7 @@ def parse_enroll_file(file_name: str, content_b64: str) -> dict:
         name = _RE_WS.sub(" ", _cell("name")).strip()
         surname = _RE_WS.sub(" ", _cell("surname")).strip()
         username = to_latin_digits(_cell("username")).strip()
+        password = to_latin_digits(_cell("password")).strip()
         phone = to_latin_digits(_cell("cellphone")).strip().replace(" ", "").replace("-", "")
         if phone.startswith("+98"):
             phone = "0" + phone[3:]
@@ -2296,6 +2298,7 @@ def parse_enroll_file(file_name: str, content_b64: str) -> dict:
             "name": name,
             "surname": surname,
             "username": username,
+            "password": password or None,
             "cellphone": phone or None,
             "role": role_norm,
         })
@@ -2427,6 +2430,8 @@ def start_bulk_enroll_job(params: dict) -> str:
                         "username": uname,
                         "role": role,
                     }
+                    if r.get("password"):
+                        item["password"] = str(r["password"])
                     if r.get("cellphone"):
                         item["cellphone"] = r["cellphone"]
                     new_list.append(item)
