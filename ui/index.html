@@ -655,6 +655,10 @@
           <span class="ico">⏰</span>
           <span>زمان‌بندی اتاق‌ها</span>
         </button>
+        <button class="nav-btn" data-tab="users">
+          <span class="ico">👥</span>
+          <span>ثبت‌نام و نقش کاربران</span>
+        </button>
         <button class="nav-btn" data-tab="archive">
           <span class="ico">🗂️</span>
           <span>آرشیو گزارش‌ها</span>
@@ -943,6 +947,167 @@
         </div>
       </section>
 
+      <!-- ==================== صفحه ثبت‌نام و نقش کاربران ==================== -->
+      <section class="page" id="page-users">
+        <div class="page-head">
+          <div>
+            <h2>ثبت‌نام گروهی و مدیریت نقش کاربران</h2>
+            <p>ثبت‌نام بدون محدودیت ۵۰۰ تایی با اکسل/CSV، ثبت‌نام بر اساس برچسب پنل، و تغییر یا حذف نقش اعضای رویدادها</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn btn-ghost" href="/api/users/sample-xlsx" download>📥 دانلود فایل نمونه اکسل</a>
+            <button class="btn btn-ghost" id="btnUsersRefresh">🔄 بروزرسانی لیست رویدادها</button>
+          </div>
+        </div>
+
+        <div class="grid-2" style="align-items:start">
+          <!-- کارت ۱: ثبت‌نام گروهی با اکسل -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">📤 ثبت‌نام گروهی با اکسل / CSV</div>
+                <div class="card-sub">تشخیص خودکار کاربران موجود (به‌روزرسانی نقش) و کاربران جدید (ثبت‌نام خودکار در دسته‌های ۲۵۰ تایی)</div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>۱. انتخاب فایل اکسل (.xlsx) یا CSV</label>
+              <input type="file" id="usersFileInput" accept=".xlsx,.csv" class="input">
+            </div>
+
+            <div class="grid-2" style="margin-top:10px">
+              <div class="field">
+                <label>۲. نقش پیش‌فرض / اعمالی</label>
+                <select id="usersDefaultRole" class="select">
+                  <option value="participant">دانش‌آموز / شرکت‌کننده (participant)</option>
+                  <option value="assistant">دستیار / پشتیبان (assistant)</option>
+                  <option value="teacher">مدرس / استاد (teacher)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>۳. برچسب پنل (اختیاری برای کاربران جدید)</label>
+                <select id="usersLabelSelect" class="select">
+                  <option value="">— بدون برچسب —</option>
+                </select>
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:8px;margin:10px 0;font-size:13px;cursor:pointer">
+              <input type="checkbox" id="usersOverrideRole">
+              <span>نقش انتخاب‌شده در بالا روی <b>همه ردیف‌ها</b> اعمال شود (ستون نقش اکسل نادیده گرفته شود)</span>
+            </label>
+
+            <div class="field">
+              <label>۴. رویداد(های) مقصد</label>
+              <input type="text" id="usersBulkEventFilter" class="input" placeholder="جستجوی رویداد..." style="margin-bottom:6px">
+              <div id="usersBulkEventList" style="max-height:170px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;background:var(--bg-soft)"></div>
+            </div>
+
+            <div id="usersParseSummary" class="muted" style="font-size:12.5px;margin:10px 0">هنوز فایلی بارگذاری نشده است.</div>
+            <div id="usersPreviewWrap" style="display:none;max-height:210px;overflow:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:10px">
+              <table class="tbl" style="font-size:12px">
+                <thead>
+                  <tr><th>#</th><th>نام</th><th>نام خانوادگی</th><th>نام کاربری</th><th>موبایل</th><th>نقش</th></tr>
+                </thead>
+                <tbody id="usersPreviewBody"></tbody>
+              </table>
+            </div>
+            <div id="usersErrorsWrap" style="display:none;max-height:120px;overflow:auto;background:#fff5f5;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:8px;font-size:12px;margin-bottom:10px"></div>
+
+            <div id="usersProgressWrap" style="display:none;margin:10px 0">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
+                <span id="usersProgressText">در حال پردازش...</span>
+                <span id="usersProgressPct">0%</span>
+              </div>
+              <div style="height:8px;background:var(--border);border-radius:999px;overflow:hidden">
+                <div id="usersProgressBar" style="height:100%;width:0%;background:var(--primary);transition:width .25s"></div>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" id="btnUsersBulkEnroll" disabled>🚀 شروع ثبت‌نام گروهی</button>
+            <div id="usersBulkResult" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+          </div>
+
+          <!-- کارت ۲: ثبت‌نام بر اساس برچسب پنل -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">🏷️ ثبت‌نام سریع بر اساس برچسب (Label)</div>
+                <div class="card-sub">تمام کاربران دارای یک برچسب در پنل الوکام را یکجا با نقش دلخواه به رویداد(ها) اضافه کنید</div>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>انتخاب برچسب پنل</label>
+                <select id="usersEnrollLabelId" class="select">
+                  <option value="">— انتخاب برچسب —</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>نقش کاربران</label>
+                <select id="usersEnrollLabelRole" class="select">
+                  <option value="participant">دانش‌آموز / شرکت‌کننده (participant)</option>
+                  <option value="assistant">دستیار / پشتیبان (assistant)</option>
+                  <option value="teacher">مدرس / استاد (teacher)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field" style="margin-top:10px">
+              <label>رویداد(های) مقصد</label>
+              <input type="text" id="usersLabelEventFilter" class="input" placeholder="جستجوی رویداد..." style="margin-bottom:6px">
+              <div id="usersLabelEventList" style="max-height:170px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:4px;background:var(--bg-soft)"></div>
+            </div>
+            <button class="btn btn-primary" id="btnUsersEnrollByLabel" style="margin-top:10px">🏷️ اعمال ثبت‌نام بر اساس برچسب</button>
+            <div id="usersLabelResult" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+          </div>
+        </div>
+
+        <!-- کارت ۳: مدیریت اعضا و نقش‌های یک رویداد -->
+        <div class="card" style="margin-top:16px">
+          <div class="card-head" style="flex-wrap:wrap;gap:10px">
+            <div>
+              <div class="card-title">🛡️ مدیریت اعضا، تغییر نقش و حذف از رویداد</div>
+              <div class="card-sub">مشاهده اعضای فعلی رویداد، تغییر تکی یا گروهی نقش و حذف تکی یا گروهی کاربران</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select id="usersManageEventSelect" class="select" style="min-width:260px"></select>
+              <button class="btn btn-ghost" id="btnUsersLoadMembers">🔄 بارگذاری اعضا</button>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+            <input type="text" id="usersMemberSearch" class="input" placeholder="جستجو در اعضا (نام، نام کاربری، موبایل)..." style="max-width:280px">
+            <select id="usersBulkMemberRole" class="select" style="max-width:220px">
+              <option value="participant">دانش‌آموز (participant)</option>
+              <option value="assistant">دستیار (assistant)</option>
+              <option value="teacher">مدرس (teacher)</option>
+            </select>
+            <button class="btn btn-ghost" id="btnUsersApplyBulkRole">✅ تغییر نقش انتخاب‌شده‌ها</button>
+            <button class="btn btn-ghost" id="btnUsersRemoveBulk" style="color:#b91c1c">🗑️ حذف انتخاب‌شده‌ها از رویداد</button>
+            <span id="usersMembersCount" class="muted" style="font-size:12.5px;margin-right:auto"></span>
+          </div>
+
+          <div style="max-height:360px;overflow:auto;border:1px solid var(--border);border-radius:10px">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th style="width:36px"><input type="checkbox" id="usersSelectAllMembers"></th>
+                  <th>نام و نام خانوادگی</th>
+                  <th>نام کاربری</th>
+                  <th>موبایل</th>
+                  <th>نقش فعلی</th>
+                  <th style="width:230px">عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="usersMembersBody">
+                <tr><td colspan="6" class="muted" style="text-align:center;padding:18px">یک رویداد انتخاب کرده و «بارگذاری اعضا» را بزنید.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="usersManageResult" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+        </div>
+      </section>
+
       <!-- ==================== صفحه آرشیو گزارش‌ها ==================== -->
       <section class="page" id="page-archive">
         <div class="page-header">
@@ -1183,6 +1348,7 @@
     function switchTab(tab) {
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
+      if (tab === 'users') loadUsersTab();
       if (tab === 'archive') loadArchive();
       if (tab === 'live') {
         loadLiveDashboard(false);
@@ -1358,6 +1524,7 @@
         renderEventSelect('invFilter', 'invEvent', invSelectedTitle, onInvEventSelect);
         renderEventSelect('trFilter', 'trEvent', trSelectedTitle, onTrEventSelect);
         renderSchedulerEventOptions();
+        renderUsersEventOptions();
       } catch (e) {
         $('invEvent').innerHTML = '<div class="muted" style="padding:8px;">خطا در دریافت رویدادها</div>';
         $('trEvent').innerHTML = '<div class="muted" style="padding:8px;">خطا در دریافت رویدادها</div>';
@@ -2167,6 +2334,351 @@
     });
     $('schRefreshBtn').addEventListener('click', async () => { await loadEvents(); await loadScheduler(); });
     renderSchedulerDays();
+
+    /* ---------- ثبت‌نام و نقش کاربران ---------- */
+    let usersParsedRows = [];
+    let usersMembersList = [];
+    let usersLabelsCache = [];
+    let usersJobTimer = null;
+
+    const ROLE_LABELS_FA = {
+      participant: 'دانش‌آموز (participant)',
+      assistant: 'دستیار (assistant)',
+      teacher: 'مدرس (teacher)'
+    };
+
+    function renderEventCheckboxList(containerId, filterId) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      const q = (document.getElementById(filterId)?.value || '').trim().toLowerCase();
+      const prevChecked = new Set(Array.from(box.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value));
+      const filtered = eventsList.filter(ev => !q || (ev.title || '').toLowerCase().includes(q) || String(ev.id).includes(q));
+      if (!filtered.length) {
+        box.innerHTML = '<div class="muted" style="font-size:12px">رویدادی یافت نشد</div>';
+        return;
+      }
+      box.innerHTML = filtered.map(ev => {
+        const sid = String(ev.id);
+        const chk = prevChecked.has(sid) ? 'checked' : '';
+        return `<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;padding:2px 4px">
+          <input type="checkbox" value="${escapeHtml(sid)}" ${chk}>
+          <span>${escapeHtml(ev.title || ('رویداد ' + sid))}</span>
+          <span class="muted" style="font-size:11px">(#${escapeHtml(sid)})</span>
+        </label>`;
+      }).join('');
+    }
+
+    function renderUsersEventOptions() {
+      renderEventCheckboxList('usersBulkEventList', 'usersBulkEventFilter');
+      renderEventCheckboxList('usersLabelEventList', 'usersLabelEventFilter');
+      const sel = document.getElementById('usersManageEventSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">— انتخاب رویداد —</option>' + eventsList.map(ev =>
+        `<option value="${escapeHtml(String(ev.id))}">${escapeHtml(ev.title || ('رویداد ' + ev.id))} (#${escapeHtml(String(ev.id))})</option>`
+      ).join('');
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
+    }
+
+    async function loadUsersLabels() {
+      try {
+        const res = await api('/api/labels');
+        usersLabelsCache = res.labels || [];
+        const opts = usersLabelsCache.map(l => `<option value="${escapeHtml(String(l.id))}">${escapeHtml(l.title || String(l.id))}</option>`).join('');
+        const s1 = document.getElementById('usersLabelSelect');
+        const s2 = document.getElementById('usersEnrollLabelId');
+        if (s1) s1.innerHTML = '<option value="">— بدون برچسب —</option>' + opts;
+        if (s2) s2.innerHTML = '<option value="">— انتخاب برچسب —</option>' + opts;
+      } catch (e) {
+        console.warn('loadUsersLabels failed:', e);
+      }
+    }
+
+    function loadUsersTab() {
+      renderUsersEventOptions();
+      if (!usersLabelsCache.length) loadUsersLabels();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const res = String(reader.result || '');
+          const idx = res.indexOf(',');
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.onerror = () => reject(new Error('خطا در خواندن فایل'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('usersBulkEventFilter')?.addEventListener('input', () => renderEventCheckboxList('usersBulkEventList', 'usersBulkEventFilter'));
+    document.getElementById('usersLabelEventFilter')?.addEventListener('input', () => renderEventCheckboxList('usersLabelEventList', 'usersLabelEventFilter'));
+    document.getElementById('btnUsersRefresh')?.addEventListener('click', () => { loadEvents(); loadUsersLabels(); });
+
+    document.getElementById('usersFileInput')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      const sumEl = document.getElementById('usersParseSummary');
+      const prevWrap = document.getElementById('usersPreviewWrap');
+      const prevBody = document.getElementById('usersPreviewBody');
+      const errWrap = document.getElementById('usersErrorsWrap');
+      const btn = document.getElementById('btnUsersBulkEnroll');
+      if (!file) return;
+      sumEl.textContent = 'در حال تحلیل فایل...';
+      btn.disabled = true;
+      try {
+        const contentBase64 = await fileToBase64(file);
+        const res = await api('/api/users/parse-file', {
+          method: 'POST',
+          body: JSON.stringify({ fileName: file.name, contentBase64 })
+        });
+        usersParsedRows = res.validRows || [];
+        const invalid = res.invalidRows || [];
+        sumEl.innerHTML = `کل ردیف‌ها: <b>${res.totalRows || 0}</b> | معتبر: <b style="color:#15803d">${usersParsedRows.length}</b> | خطادار: <b style="color:#b91c1c">${invalid.length}</b>`;
+        if (usersParsedRows.length) {
+          prevWrap.style.display = 'block';
+          prevBody.innerHTML = usersParsedRows.slice(0, 50).map((r, i) => `<tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(r.name)}</td>
+            <td>${escapeHtml(r.surname)}</td>
+            <td>${escapeHtml(r.username)}</td>
+            <td>${escapeHtml(r.cellphone)}</td>
+            <td>${escapeHtml(ROLE_LABELS_FA[r.role] || r.role)}</td>
+          </tr>`).join('') + (usersParsedRows.length > 50 ? `<tr><td colspan="6" class="muted" style="text-align:center">... و ${usersParsedRows.length - 50} ردیف دیگر</td></tr>` : '');
+          btn.disabled = false;
+        } else {
+          prevWrap.style.display = 'none';
+        }
+        if (invalid.length) {
+          errWrap.style.display = 'block';
+          errWrap.innerHTML = invalid.slice(0, 30).map(er => `ردیف ${er.row} (${escapeHtml(er.username || er.name || '-')}): ${escapeHtml(er.error)}`).join('<br>');
+        } else {
+          errWrap.style.display = 'none';
+        }
+      } catch (err) {
+        usersParsedRows = [];
+        sumEl.textContent = 'خطا در خواندن فایل: ' + err.message;
+        prevWrap.style.display = 'none';
+      }
+    });
+
+    document.getElementById('btnUsersBulkEnroll')?.addEventListener('click', async () => {
+      const eventIds = Array.from(document.querySelectorAll('#usersBulkEventList input[type="checkbox"]:checked')).map(cb => Number(cb.value));
+      if (!eventIds.length) return alert('حداقل یک رویداد مقصد را انتخاب کنید.');
+      if (!usersParsedRows.length) return alert('فایل معتبری بارگذاری نشده است.');
+      const defaultRole = document.getElementById('usersDefaultRole').value;
+      const overrideRole = document.getElementById('usersOverrideRole').checked;
+      const labelVal = document.getElementById('usersLabelSelect').value;
+      const labels = labelVal ? [Number(labelVal)] : [];
+
+      const btn = document.getElementById('btnUsersBulkEnroll');
+      const progWrap = document.getElementById('usersProgressWrap');
+      const progText = document.getElementById('usersProgressText');
+      const progPct = document.getElementById('usersProgressPct');
+      const progBar = document.getElementById('usersProgressBar');
+      const resEl = document.getElementById('usersBulkResult');
+
+      btn.disabled = true;
+      progWrap.style.display = 'block';
+      progBar.style.width = '5%';
+      progPct.textContent = '5%';
+      progText.textContent = 'شروع عملیات...';
+      resEl.textContent = '';
+
+      try {
+        const startRes = await api('/api/users/bulk-enroll', {
+          method: 'POST',
+          body: JSON.stringify({ eventIds, rows: usersParsedRows, defaultRole, overrideRole, labels })
+        });
+        const jobId = startRes.jobId;
+        if (usersJobTimer) clearInterval(usersJobTimer);
+        usersJobTimer = setInterval(async () => {
+          try {
+            const st = await api('/api/users/job-status?jobId=' + encodeURIComponent(jobId));
+            const pct = Math.min(100, Math.max(0, Number(st.percent || 0)));
+            progBar.style.width = pct + '%';
+            progPct.textContent = pct + '%';
+            progText.textContent = st.message || 'در حال پردازش...';
+            if (st.status === 'done' || st.status === 'error') {
+              clearInterval(usersJobTimer);
+              usersJobTimer = null;
+              btn.disabled = false;
+              const errs = (st.errors || []).length ? (' | خطاها: ' + st.errors.slice(0, 5).join(' ؛ ')) : '';
+              resEl.innerHTML = st.status === 'done'
+                ? `<span style="color:#15803d">✅ تکمیل شد — کاربران موجود اضافه‌شده/به‌روزشده: <b>${st.addedExisting || 0}</b> | کاربران جدید ثبت‌نام‌شده: <b>${st.enrolledNew || 0}</b>${escapeHtml(errs)}</span>`
+                : `<span style="color:#b91c1c">❌ خطا: ${escapeHtml(st.message || 'نامشخص')}</span>`;
+            }
+          } catch (pollErr) {
+            clearInterval(usersJobTimer);
+            usersJobTimer = null;
+            btn.disabled = false;
+            resEl.textContent = 'خطا در پیگیری وضعیت: ' + pollErr.message;
+          }
+        }, 800);
+      } catch (err) {
+        btn.disabled = false;
+        resEl.textContent = 'خطا: ' + err.message;
+      }
+    });
+
+    document.getElementById('btnUsersEnrollByLabel')?.addEventListener('click', async () => {
+      const labelId = Number(document.getElementById('usersEnrollLabelId').value || 0);
+      const role = document.getElementById('usersEnrollLabelRole').value;
+      const eventIds = Array.from(document.querySelectorAll('#usersLabelEventList input[type="checkbox"]:checked')).map(cb => Number(cb.value));
+      const resEl = document.getElementById('usersLabelResult');
+      if (!labelId) return alert('لطفاً یک برچسب انتخاب کنید.');
+      if (!eventIds.length) return alert('لطفاً حداقل یک رویداد مقصد انتخاب کنید.');
+      resEl.textContent = 'در حال ثبت‌نام کاربران برچسب...';
+      try {
+        const res = await api('/api/users/enroll-by-label', {
+          method: 'POST',
+          body: JSON.stringify({ eventIds, labelId, role })
+        });
+        resEl.innerHTML = `<span style="color:#15803d">✅ تعداد <b>${res.userCount || 0}</b> کاربر (${res.totalAssignments || 0} تخصیص رویداد) با نقش ${escapeHtml(role)} ثبت شد.</span>`;
+      } catch (err) {
+        resEl.innerHTML = `<span style="color:#b91c1c">❌ ${escapeHtml(err.message)}</span>`;
+      }
+    });
+
+    function renderUsersMembersTable() {
+      const body = document.getElementById('usersMembersBody');
+      const q = (document.getElementById('usersMemberSearch')?.value || '').trim().toLowerCase();
+      const filtered = usersMembersList.filter(m => {
+        if (!q) return true;
+        const full = `${m.name || ''} ${m.surname || ''} ${m.username || ''} ${m.cellphone || ''}`.toLowerCase();
+        return full.includes(q);
+      });
+      document.getElementById('usersMembersCount').textContent = `${filtered.length} از ${usersMembersList.length} عضو`;
+      if (!filtered.length) {
+        body.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center;padding:16px">عضوی یافت نشد.</td></tr>';
+        return;
+      }
+      body.innerHTML = filtered.map(m => {
+        const uid = escapeHtml(String(m.userid));
+        const r = m.role || 'participant';
+        return `<tr>
+          <td><input type="checkbox" class="users-member-chk" value="${uid}"></td>
+          <td>${escapeHtml((m.name || '') + ' ' + (m.surname || ''))}</td>
+          <td>${escapeHtml(m.username || '')}</td>
+          <td>${escapeHtml(m.cellphone || '')}</td>
+          <td>${escapeHtml(ROLE_LABELS_FA[r] || r)}</td>
+          <td style="display:flex;gap:6px;align-items:center">
+            <select class="select users-row-role" data-userid="${uid}" style="padding:4px 6px;font-size:12px">
+              <option value="participant" ${r === 'participant' ? 'selected' : ''}>دانش‌آموز</option>
+              <option value="assistant" ${r === 'assistant' ? 'selected' : ''}>دستیار</option>
+              <option value="teacher" ${r === 'teacher' ? 'selected' : ''}>مدرس</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="updateSingleMemberRole(${Number(m.userid)})">ذخیره</button>
+            <button class="btn btn-ghost btn-sm" style="color:#b91c1c" onclick="removeSingleMember(${Number(m.userid)})">حذف</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadEventMembers() {
+      const eventId = Number(document.getElementById('usersManageEventSelect').value || 0);
+      const resEl = document.getElementById('usersManageResult');
+      if (!eventId) return alert('ابتدا یک رویداد انتخاب کنید.');
+      resEl.textContent = 'در حال دریافت اعضا...';
+      try {
+        const res = await api('/api/events/members', {
+          method: 'POST',
+          body: JSON.stringify({ eventId })
+        });
+        usersMembersList = res.members || [];
+        renderUsersMembersTable();
+        resEl.textContent = '';
+      } catch (err) {
+        resEl.innerHTML = `<span style="color:#b91c1c">❌ ${escapeHtml(err.message)}</span>`;
+      }
+    }
+
+    window.updateSingleMemberRole = async function (userid) {
+      const eventId = Number(document.getElementById('usersManageEventSelect').value || 0);
+      const sel = document.querySelector(`.users-row-role[data-userid="${userid}"]`);
+      if (!eventId || !sel) return;
+      const role = sel.value;
+      const resEl = document.getElementById('usersManageResult');
+      try {
+        await api('/api/events/add-users', {
+          method: 'POST',
+          body: JSON.stringify({ eventId, users: [{ userid, role }] })
+        });
+        const m = usersMembersList.find(x => Number(x.userid) === Number(userid));
+        if (m) m.role = role;
+        renderUsersMembersTable();
+        resEl.innerHTML = `<span style="color:#15803d">✅ نقش کاربر ${userid} به ${escapeHtml(role)} تغییر یافت.</span>`;
+      } catch (err) {
+        resEl.innerHTML = `<span style="color:#b91c1c">❌ ${escapeHtml(err.message)}</span>`;
+      }
+    };
+
+    window.removeSingleMember = async function (userid) {
+      const eventId = Number(document.getElementById('usersManageEventSelect').value || 0);
+      if (!eventId) return;
+      if (!confirm('این کاربر از رویداد حذف شود؟')) return;
+      const resEl = document.getElementById('usersManageResult');
+      try {
+        await api('/api/events/remove-users', {
+          method: 'POST',
+          body: JSON.stringify({ eventId, userIds: [userid] })
+        });
+        usersMembersList = usersMembersList.filter(x => Number(x.userid) !== Number(userid));
+        renderUsersMembersTable();
+        resEl.innerHTML = `<span style="color:#15803d">✅ کاربر ${userid} از رویداد حذف شد.</span>`;
+      } catch (err) {
+        resEl.innerHTML = `<span style="color:#b91c1c">❌ ${escapeHtml(err.message)}</span>`;
+      }
+    };
+
+    document.getElementById('btnUsersLoadMembers')?.addEventListener('click', loadEventMembers);
+    document.getElementById('usersManageEventSelect')?.addEventListener('change', () => {
+      if (document.getElementById('usersManageEventSelect').value) loadEventMembers();
+    });
+    document.getElementById('usersMemberSearch')?.addEventListener('input', renderUsersMembersTable);
+    document.getElementById('usersSelectAllMembers')?.addEventListener('change', (e) => {
+      document.querySelectorAll('.users-member-chk').forEach(cb => { cb.checked = e.target.checked; });
+    });
+
+    document.getElementById('btnUsersApplyBulkRole')?.addEventListener('click', async () => {
+      const eventId = Number(document.getElementById('usersManageEventSelect').value || 0);
+      const role = document.getElementById('usersBulkMemberRole').value;
+      const ids = Array.from(document.querySelectorAll('.users-member-chk:checked')).map(cb => Number(cb.value));
+      const resEl = document.getElementById('usersManageResult');
+      if (!eventId || !ids.length) return alert('رویداد و حداقل یک عضو را انتخاب کنید.');
+      try {
+        await api('/api/events/add-users', {
+          method: 'POST',
+          body: JSON.stringify({ eventId, users: ids.map(userid => ({ userid, role })) })
+        });
+        const idSet = new Set(ids);
+        usersMembersList.forEach(m => { if (idSet.has(Number(m.userid))) m.role = role; });
+        renderUsersMembersTable();
+        resEl.innerHTML = `<span style="color:#15803d">✅ نقش ${ids.length} عضو به ${escapeHtml(role)} تغییر یافت.</span>`;
+      } catch (err) {
+        resEl.innerHTML = `<span style="color:#b91c1c">❌ ${escapeHtml(err.message)}</span>`;
+      }
+    });
+
+    document.getElementById('btnUsersRemoveBulk')?.addEventListener('click', async () => {
+      const eventId = Number(document.getElementById('usersManageEventSelect').value || 0);
+      const ids = Array.from(document.querySelectorAll('.users-member-chk:checked')).map(cb => Number(cb.value));
+      const resEl = document.getElementById('usersManageResult');
+      if (!eventId || !ids.length) return alert('رویداد و حداقل یک عضو را انتخاب کنید.');
+      if (!confirm(`آیا ${ids.length} کاربر انتخاب‌شده از رویداد حذف شوند؟`)) return;
+      try {
+        await api('/api/events/remove-users', {
+          method: 'POST',
+          body: JSON.stringify({ eventId, userIds: ids })
+        });
+        const idSet = new Set(ids);
+        usersMembersList = usersMembersList.filter(m => !idSet.has(Number(m.userid)));
+        renderUsersMembersTable();
+        resEl.innerHTML = `<span style="color:#15803d">✅ تعداد ${ids.length} عضو از رویداد حذف شد.</span>`;
+      } catch (err) {
+        resEl.innerHTML = `<span style="color:#b91c1c">❌ ${escapeHtml(err.message)}</span>`;
+      }
+    });
 
     /* ---------- آرشیو گزارش‌ها ---------- */
     let archiveFiles = [];
