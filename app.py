@@ -50,7 +50,7 @@ except Exception:
     TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
 APP_NAME = "AlocomReporter"
-APP_VERSION = "3.11.2"
+APP_VERSION = "3.11.3"
 GITHUB_REPO = "AllamehHelli/AlocomReporter"
 GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 ALOCOM_BASE_URL = "https://panel.alocom.co/api/v1"
@@ -2077,6 +2077,8 @@ def apply_windows_update(download_url: str) -> dict:
         raise ValueError("آدرس دانلود آپدیت معتبر نیست.")
 
     exe_path = Path(sys.executable).resolve()
+    if not os.access(exe_path.parent, os.W_OK):
+        raise PermissionError(f"دسترسی نوشتن در پوشهٔ برنامه ({exe_path.parent}) وجود ندارد. لطفاً برنامه را در پوشه‌ای مثل Desktop یا Documents قرار دهید یا به‌صورت Administrator اجرا کنید.")
     tmp_exe = exe_path.with_name(f"{exe_path.stem}_new.exe")
     logger.info("Downloading update from %s to %s", url, tmp_exe)
 
@@ -2104,7 +2106,7 @@ def apply_windows_update(download_url: str) -> dict:
         f'move /y "{tmp_exe}" "{exe_path}" >nul 2>&1\r\n'
         "if errorlevel 1 (\r\n"
         "  set /a RETRIES+=1\r\n"
-        "  if %RETRIES% lss 8 (\r\n"
+        "  if %RETRIES% lss 20 (\r\n"
         "    ping 127.0.0.1 -n 2 >nul\r\n"
         "    goto retry\r\n"
         "  )\r\n"
