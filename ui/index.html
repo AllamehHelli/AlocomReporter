@@ -3090,7 +3090,25 @@
           $('updateBannerText').textContent = `نسخهٔ جدید ${res.latestVersion} منتشر شده است` + (res.sizeText ? ` (${res.sizeText})` : '') + '!';
           $('updateBanner').classList.add('show');
           if (!silent) {
-            showBoxMsg('updateMsg', 'info', `نسخهٔ جدید ${res.latestVersion} موجود است.` + (res.notes ? `\n${res.notes}` : ''));
+            const box = $('updateMsg');
+            box.className = 'msg info';
+            box.innerHTML = '';
+            const txt = document.createElement('div');
+            txt.textContent = `نسخهٔ جدید ${res.latestVersion} موجود است` + (res.sizeText ? ` (${res.sizeText})` : '') + (res.notes ? `\n${res.notes}` : '');
+            txt.style.whiteSpace = 'pre-line';
+            const act = document.createElement('div');
+            act.style.marginTop = '10px';
+            act.style.display = 'flex';
+            act.style.gap = '8px';
+            act.style.flexWrap = 'wrap';
+            const btnInstall = document.createElement('button');
+            btnInstall.type = 'button';
+            btnInstall.className = 'btn sm';
+            btnInstall.id = 'btnSettingsInstallUpdate';
+            btnInstall.textContent = res.isFrozen ? '⬇️ دانلود و نصب خودکار آپدیت' : '🌐 باز کردن صفحهٔ دانلود آپدیت';
+            btnInstall.onclick = installUpdate;
+            act.appendChild(btnInstall);
+            box.append(txt, act);
           }
         } else if (!silent) {
           showBoxMsg('updateMsg', 'ok', `شما از آخرین نسخه (${res.currentVersion}) استفاده می‌کنید.`);
@@ -3110,18 +3128,20 @@
         return;
       }
       const btn = $('btnBannerInstallUpdate');
-      btn.disabled = true;
-      btn.textContent = 'در حال دانلود...';
+      const btn2 = $('btnSettingsInstallUpdate');
+      if (btn) { btn.disabled = true; btn.textContent = 'در حال دانلود...'; }
+      if (btn2) { btn2.disabled = true; btn2.textContent = 'در حال دانلود...'; }
       try {
         await api('/api/update/install', {
           method: 'POST',
           body: JSON.stringify({ downloadUrl: latestUpdateInfo.downloadUrl }),
         });
-        $('updateBannerText').textContent = 'آپدیت دانلود شد؛ برنامه تا لحظاتی دیگر ری‌استارت می‌شود...';
+        $('updateBannerText').textContent = 'آپدیت دانلود شد؛ برنامه در حال بستن و اجرای نسخهٔ جدید است...';
+        showBoxMsg('updateMsg', 'ok', 'آپدیت دانلود شد؛ برنامه تا لحظاتی دیگر بسته و با نسخهٔ جدید اجرا می‌شود.');
       } catch (e) {
         alert(e.message);
-        btn.disabled = false;
-        btn.textContent = '⬇️ دانلود و نصب آپدیت';
+        if (btn) { btn.disabled = false; btn.textContent = '⬇️ دانلود و نصب آپدیت'; }
+        if (btn2) { btn2.disabled = false; btn2.textContent = '⬇️ دانلود و نصب خودکار آپدیت'; }
       }
     }
 
