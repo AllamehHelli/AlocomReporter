@@ -2336,6 +2336,9 @@
     renderSchedulerDays();
 
     /* ---------- ثبت‌نام و نقش کاربران ---------- */
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
     let usersParsedRows = [];
     let usersMembersList = [];
     let usersLabelsCache = [];
@@ -2352,7 +2355,7 @@
       if (!box) return;
       const q = (document.getElementById(filterId)?.value || '').trim().toLowerCase();
       const prevChecked = new Set(Array.from(box.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value));
-      const filtered = eventsList.filter(ev => !q || (ev.title || '').toLowerCase().includes(q) || String(ev.id).includes(q));
+      const filtered = (allEvents || []).filter(ev => !q || (ev.title || '').toLowerCase().includes(q) || String(ev.id).includes(q));
       if (!filtered.length) {
         box.innerHTML = '<div class="muted" style="font-size:12px">رویدادی یافت نشد</div>';
         return;
@@ -2374,7 +2377,7 @@
       const sel = document.getElementById('usersManageEventSelect');
       if (!sel) return;
       const prev = sel.value;
-      sel.innerHTML = '<option value="">— انتخاب رویداد —</option>' + eventsList.map(ev =>
+      sel.innerHTML = '<option value="">— انتخاب رویداد —</option>' + (allEvents || []).map(ev =>
         `<option value="${escapeHtml(String(ev.id))}">${escapeHtml(ev.title || ('رویداد ' + ev.id))} (#${escapeHtml(String(ev.id))})</option>`
       ).join('');
       if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
