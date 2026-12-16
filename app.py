@@ -50,7 +50,7 @@ except Exception:
     TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
 APP_NAME = "AlocomReporter"
-APP_VERSION = "3.11.1"
+APP_VERSION = "3.11.2"
 GITHUB_REPO = "AllamehHelli/AlocomReporter"
 GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 ALOCOM_BASE_URL = "https://panel.alocom.co/api/v1"
@@ -2317,10 +2317,16 @@ def get_event_members(event_id: int) -> list:
     api_key = get_api_key(True)
     res = call_alocom_request("GET", f"/agents/events/{int(event_id)}", None, api_key)
     ev = res.get("event") if isinstance(res, dict) and isinstance(res.get("event"), dict) else res
-    users = ev.get("users") or []
+    users = (
+        (res.get("enrolledUsers") if isinstance(res, dict) else None)
+        or (ev.get("enrolledUsers") if isinstance(ev, dict) else None)
+        or (ev.get("users") if isinstance(ev, dict) else None)
+        or (res.get("users") if isinstance(res, dict) else None)
+        or []
+    )
     out = []
     for u in users:
-        uid = u.get("id") or u.get("userid") or u.get("user_id")
+        uid = u.get("userid") or u.get("user_id") or u.get("id")
         piv = u.get("pivot") if isinstance(u.get("pivot"), dict) else {}
         role = u.get("role") or piv.get("role") or "participant"
         out.append({
