@@ -988,6 +988,7 @@
               </div>
               <div class="field">
                 <label>۳. برچسب پنل (اختیاری برای کاربران جدید)</label>
+                <input type="text" id="usersLabelFilter" class="input" placeholder="جستجوی سریع برچسب..." style="margin-bottom:6px">
                 <select id="usersLabelSelect" class="select">
                   <option value="">— بدون برچسب —</option>
                 </select>
@@ -1009,7 +1010,7 @@
             <div id="usersPreviewWrap" style="display:none;max-height:210px;overflow:auto;border:1px solid var(--border);border-radius:10px;margin-bottom:10px">
               <table class="tbl" style="font-size:12px">
                 <thead>
-                  <tr><th>#</th><th>نام</th><th>نام خانوادگی</th><th>نام کاربری</th><th>موبایل</th><th>نقش</th></tr>
+                  <tr><th>#</th><th>نام</th><th>نام خانوادگی</th><th>نام کاربری</th><th>رمز عبور</th><th>موبایل</th><th>نقش</th></tr>
                 </thead>
                 <tbody id="usersPreviewBody"></tbody>
               </table>
@@ -1044,6 +1045,7 @@
             <div class="grid-2">
               <div class="field">
                 <label>انتخاب برچسب پنل</label>
+                <input type="text" id="usersEnrollLabelFilter" class="input" placeholder="جستجوی سریع برچسب..." style="margin-bottom:6px">
                 <select id="usersEnrollLabelId" class="select">
                   <option value="">— انتخاب برچسب —</option>
                 </select>
@@ -2401,15 +2403,27 @@
       if (prev && Array.from(sel.options).some(o => o.value === prev)) sel.value = prev;
     }
 
+    function renderLabelSelectOptions(selectId, filterId, emptyLabel) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const prev = sel.value;
+      const q = (document.getElementById(filterId)?.value || '').trim().toLowerCase();
+      const filtered = usersLabelsCache.filter(l => !q || String(l.title || l.id || '').toLowerCase().includes(q));
+      const opts = filtered.map(l => `<option value="${escapeHtml(String(l.id))}">${escapeHtml(l.title || String(l.id))}</option>`).join('');
+      sel.innerHTML = `<option value="">${escapeHtml(emptyLabel)}</option>` + opts;
+      if (prev && Array.from(sel.options).some(o => o.value === prev)) {
+        sel.value = prev;
+      } else if (q && filtered.length === 1) {
+        sel.value = String(filtered[0].id);
+      }
+    }
+
     async function loadUsersLabels() {
       try {
         const res = await api('/api/labels');
         usersLabelsCache = res.labels || [];
-        const opts = usersLabelsCache.map(l => `<option value="${escapeHtml(String(l.id))}">${escapeHtml(l.title || String(l.id))}</option>`).join('');
-        const s1 = document.getElementById('usersLabelSelect');
-        const s2 = document.getElementById('usersEnrollLabelId');
-        if (s1) s1.innerHTML = '<option value="">— بدون برچسب —</option>' + opts;
-        if (s2) s2.innerHTML = '<option value="">— انتخاب برچسب —</option>' + opts;
+        renderLabelSelectOptions('usersLabelSelect', 'usersLabelFilter', '— بدون برچسب —');
+        renderLabelSelectOptions('usersEnrollLabelId', 'usersEnrollLabelFilter', '— انتخاب برچسب —');
       } catch (e) {
         console.warn('loadUsersLabels failed:', e);
       }
@@ -2435,6 +2449,8 @@
 
     document.getElementById('usersBulkEventFilter')?.addEventListener('input', () => renderEventCheckboxList('usersBulkEventList', 'usersBulkEventFilter'));
     document.getElementById('usersLabelEventFilter')?.addEventListener('input', () => renderEventCheckboxList('usersLabelEventList', 'usersLabelEventFilter'));
+    document.getElementById('usersLabelFilter')?.addEventListener('input', () => renderLabelSelectOptions('usersLabelSelect', 'usersLabelFilter', '— بدون برچسب —'));
+    document.getElementById('usersEnrollLabelFilter')?.addEventListener('input', () => renderLabelSelectOptions('usersEnrollLabelId', 'usersEnrollLabelFilter', '— انتخاب برچسب —'));
     document.getElementById('btnUsersRefresh')?.addEventListener('click', () => { loadEvents(); loadUsersLabels(); });
 
     document.getElementById('usersFileInput')?.addEventListener('change', async (e) => {
@@ -2463,9 +2479,10 @@
             <td>${escapeHtml(r.name)}</td>
             <td>${escapeHtml(r.surname)}</td>
             <td>${escapeHtml(r.username)}</td>
+            <td>${escapeHtml(r.password || '—')}</td>
             <td>${escapeHtml(r.cellphone)}</td>
             <td>${escapeHtml(ROLE_LABELS_FA[r.role] || r.role)}</td>
-          </tr>`).join('') + (usersParsedRows.length > 50 ? `<tr><td colspan="6" class="muted" style="text-align:center">... و ${usersParsedRows.length - 50} ردیف دیگر</td></tr>` : '');
+          </tr>`).join('') + (usersParsedRows.length > 50 ? `<tr><td colspan="7" class="muted" style="text-align:center">... و ${usersParsedRows.length - 50} ردیف دیگر</td></tr>` : '');
           btn.disabled = false;
         } else {
           prevWrap.style.display = 'none';
