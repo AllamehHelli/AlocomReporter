@@ -11,9 +11,11 @@ Alocom Traffic & Attendance Reporter — Windows 10 Desktop Edition
 """
 
 import base64
+import csv
 import ctypes
 import ctypes.wintypes
 import hashlib
+import io
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -48,7 +50,7 @@ except Exception:
     TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
 APP_NAME = "AlocomReporter"
-APP_VERSION = "3.10.1"
+APP_VERSION = "3.11.0"
 GITHUB_REPO = "AllamehHelli/AlocomReporter"
 GITHUB_LATEST_RELEASE_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 ALOCOM_BASE_URL = "https://panel.alocom.co/api/v1"
@@ -2125,6 +2127,404 @@ def apply_windows_update(download_url: str) -> dict:
     return {"restarting": True}
 
 
+# ==================== ثبت‌نام گروهی و مدیریت نقش کاربران ====================
+
+_RE_USERNAME = re.compile(r"^[A-Za-z0-9_.@-]{2,40}$")
+_RE_CELLPHONE = re.compile(r"^09\d{9}$")
+_VALID_ROLES = {"participant", "assistant", "teacher"}
+_ROLE_ALIASES = {
+    "participant": "participant",
+    "student": "participant",
+    "user": "participant",
+    "شرکت کننده": "participant",
+    "شرکت‌کننده": "participant",
+    "دانش آموز": "participant",
+    "دانش‌آموز": "participant",
+    "کاربر": "participant",
+    "assistant": "assistant",
+    "support": "assistant",
+    "دستیار": "assistant",
+    "پشتیبان": "assistant",
+    "teacher": "teacher",
+    "admin": "teacher",
+    "instructor": "teacher",
+    "مدرس": "teacher",
+    "استاد": "teacher",
+    "معلم": "teacher",
+    "مدیر": "teacher",
+}
+_ENROLL_JOBS: dict[str, dict] = {}
+_ENROLL_JOBS_LOCK = threading.Lock()
+
+
+def normalize_role(raw_role: str | None, default_role: str = "participant") -> str:
+    d = default_role if default_role in _VALID_ROLES else "participant"
+    if not raw_role:
+        return d
+    s = _RE_WS.sub(" ", str(raw_role).strip().lower())
+    return _ROLE_ALIASES.get(s, d)
+
+
+def build_enroll_sample_xlsx() -> bytes:
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "نمونه ثبت نام"
+    ws.views.sheetView[0].rightToLeft = True
+    headers = ["نام", "نام خانوادگی", "نام کاربری", "شماره تماس", "نقش"]
+    ws.append(headers)
+    style_header_row(ws, 1, len(headers))
+    samples = [
+        ["علی", "رضایی", "ali.rezaei", "09121112233", "participant"],
+        ["سارا", "محمدی", "sara.mohammadi", "09123334455", "assistant"],
+        ["مهدی", "کریمی", "mehdi.karimi", "09125556677", "teacher"],
+    ]
+    for row in samples:
+        ws.append(row)
+    for row_cells in ws.iter_rows(min_row=2, max_row=ws.max_row, max_col=len(headers)):
+        for c in row_cells:
+            c.font = _BODY_FONT
+            c.number_format = "@"
+    auto_fit_columns(ws, len(headers), min_width=16)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def _detect_user_col_map(header_row: list) -> dict[str, int]:
+    aliases = {
+        "name": {"name", "firstname", "first_name", "first name", "نام"},
+        "surname": {"surname", "lastname", "last_name", "last name", "نام خانوادگی", "نامخانوادگی", "فامیلی"},
+        "username": {"username", "user", "user_name", "نام کاربری", "نامکاربری", "کد ملی", "کدملی"},
+        "cellphone": {"cellphone", "phone", "mobile", "tel", "شماره تماس", "موبایل", "تلفن", "شماره"},
+        "role": {"role", "access", "نقش", "سطح دسترسی"},
+    }
+    col_map: dict[str, int] = {}
+    for idx, h in enumerate(header_row):
+        norm = _RE_WS.sub(" ", str(h or "").strip().lower())
+        for field, names in aliases.items():
+            if norm in names and field not in col_map:
+                col_map[field] = idx
+    return col_map
+
+
+def parse_enroll_file(file_name: str, content_b64: str) -> dict:
+    raw_bytes = base64.b64decode(content_b64 or "")
+    ext = Path(file_name or "").suffix.lower()
+    raw_rows: list[list] = []
+
+    if ext == ".csv":
+        text = None
+        for enc in ("utf-8-sig", "utf-8", "cp1256"):
+            try:
+                text = raw_bytes.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        if text is None:
+            raise ValueError("فرمت رمزگذاری فایل CSV پشتیبانی نمی‌شود (از UTF-8 استفاده کنید).")
+        raw_rows = list(csv.reader(io.StringIO(text)))
+    elif ext in (".xlsx", ".xlsm"):
+        wb = openpyxl.load_workbook(io.BytesIO(raw_bytes), read_only=True, data_only=True)
+        try:
+            ws = wb.active
+            for r in ws.iter_rows(values_only=True):
+                raw_rows.append(list(r))
+        finally:
+            wb.close()
+    else:
+        raise ValueError("فقط فایل‌های اکسل (.xlsx) یا CSV پشتیبانی می‌شوند.")
+
+    if len(raw_rows) < 2:
+        raise ValueError("فایل خالی است یا فقط ردیف سرستون دارد.")
+
+    col_map = _detect_user_col_map(raw_rows[0])
+    missing_cols = [f for f in ("name", "surname", "username") if f not in col_map]
+    if missing_cols:
+        raise ValueError(
+            "ستون‌های اجباری در فایل پیدا نشدند. ستون‌ها باید شامل «نام» (name)، «نام خانوادگی» (surname) و «نام کاربری» (username) باشند."
+        )
+
+    valid_rows = []
+    invalid_rows = []
+    seen_usernames = set()
+
+    for r_idx, row in enumerate(raw_rows[1:], start=2):
+        if not any(v is not None and str(v).strip() != "" for v in row):
+            continue
+
+        def _cell(field: str) -> str:
+            ci = col_map.get(field)
+            if ci is None or ci >= len(row) or row[ci] is None:
+                return ""
+            val = row[ci]
+            if isinstance(val, float) and val.is_integer():
+                return str(int(val))
+            return str(val).strip()
+
+        name = _RE_WS.sub(" ", _cell("name")).strip()
+        surname = _RE_WS.sub(" ", _cell("surname")).strip()
+        username = to_latin_digits(_cell("username")).strip()
+        phone = to_latin_digits(_cell("cellphone")).strip().replace(" ", "").replace("-", "")
+        if phone.startswith("+98"):
+            phone = "0" + phone[3:]
+        elif phone.startswith("9") and len(phone) == 10:
+            phone = "0" + phone
+        raw_role = _cell("role")
+        role_norm = normalize_role(raw_role, "") if raw_role else ""
+
+        errs = []
+        if len(name) < 2 or len(name) > 100:
+            errs.append("نام باید بین ۲ تا ۱۰۰ کاراکتر باشد")
+        if len(surname) < 2 or len(surname) > 100:
+            errs.append("نام خانوادگی باید بین ۲ تا ۱۰۰ کاراکتر باشد")
+        if not _RE_USERNAME.match(username):
+            errs.append("نام کاربری باید ۲ تا ۴۰ کاراکتر انگلیسی، عدد یا _.@- باشد")
+        if phone and not _RE_CELLPHONE.match(phone):
+            errs.append("شماره تماس باید ۱۱ رقم با شروع 09 باشد")
+        ukey = username.lower()
+        if ukey in seen_usernames:
+            errs.append("نام کاربری تکراری در فایل")
+
+        if errs:
+            invalid_rows.append({"row": r_idx, "username": username, "name": f"{name} {surname}".strip(), "error": "؛ ".join(errs)})
+            continue
+
+        seen_usernames.add(ukey)
+        valid_rows.append({
+            "name": name,
+            "surname": surname,
+            "username": username,
+            "cellphone": phone or None,
+            "role": role_norm,
+        })
+
+    return {
+        "totalRows": len(valid_rows) + len(invalid_rows),
+        "validRows": valid_rows,
+        "invalidRows": invalid_rows,
+    }
+
+
+def get_agent_labels() -> list:
+    api_key = get_api_key(True)
+    res = call_alocom_request("GET", "/agents/labels/list", None, api_key)
+    return res.get("data") or []
+
+
+def get_event_members(event_id: int) -> list:
+    if not event_id:
+        raise ValueError("شناسهٔ رویداد نامعتبر است.")
+    api_key = get_api_key(True)
+    res = call_alocom_request("GET", f"/agents/events/{int(event_id)}", None, api_key)
+    ev = res.get("event") if isinstance(res, dict) and isinstance(res.get("event"), dict) else res
+    users = ev.get("users") or []
+    out = []
+    for u in users:
+        uid = u.get("id") or u.get("userid") or u.get("user_id")
+        piv = u.get("pivot") if isinstance(u.get("pivot"), dict) else {}
+        role = u.get("role") or piv.get("role") or "participant"
+        out.append({
+            "userid": uid,
+            "name": u.get("name") or u.get("firstName") or "",
+            "surname": u.get("surname") or u.get("lastName") or "",
+            "username": u.get("username") or "",
+            "cellphone": u.get("cellphone") or u.get("phone") or "",
+            "role": role,
+        })
+    return out
+
+
+def add_or_update_event_users(event_id: int, users_payload: list[dict]) -> dict:
+    if not event_id:
+        raise ValueError("شناسهٔ رویداد نامعتبر است.")
+    if not users_payload:
+        raise ValueError("هیچ کاربری انتخاب نشده است.")
+    api_key = get_api_key(True)
+    total = 0
+    for i in range(0, len(users_payload), 250):
+        chunk = users_payload[i:i + 250]
+        call_alocom_request("POST", f"/agents/events/{int(event_id)}/add-users", {"users": chunk}, api_key)
+        total += len(chunk)
+    logger.info("add_or_update_event_users event_id=%s count=%d", event_id, total)
+    return {"updatedCount": total}
+
+
+def remove_event_users(event_id: int, user_ids: list[int]) -> dict:
+    if not event_id:
+        raise ValueError("شناسهٔ رویداد نامعتبر است.")
+    clean_ids = [int(x) for x in user_ids if x]
+    if not clean_ids:
+        raise ValueError("هیچ کاربری برای حذف انتخاب نشده است.")
+    api_key = get_api_key(True)
+    total = 0
+    for i in range(0, len(clean_ids), 250):
+        chunk = clean_ids[i:i + 250]
+        call_alocom_request("PATCH", f"/agents/events/{int(event_id)}/remove-users", {"users": chunk}, api_key)
+        total += len(chunk)
+    logger.info("remove_event_users event_id=%s count=%d", event_id, total)
+    return {"removedCount": total}
+
+
+def _fetch_panel_users_map(api_key: str) -> dict[str, int]:
+    all_users = fetch_all_pages("/agents/users/index", {}, 500, api_key)
+    umap: dict[str, int] = {}
+    for u in all_users:
+        uname = str(u.get("username") or "").strip().lower()
+        uid = u.get("id")
+        if uname and uid:
+            umap[uname] = int(uid)
+    return umap
+
+
+def start_bulk_enroll_job(params: dict) -> str:
+    import uuid
+    event_ids = [int(x) for x in (params.get("eventIds") or []) if x]
+    rows = params.get("rows") or []
+    default_role = normalize_role(params.get("defaultRole"), "participant")
+    override_role = bool(params.get("overrideRole"))
+    labels = [int(x) for x in (params.get("labels") or []) if x]
+
+    if not event_ids:
+        raise ValueError("لطفاً حداقل یک رویداد مقصد انتخاب کنید.")
+    if not rows:
+        raise ValueError("هیچ ردیف معتبری برای ثبت‌نام وجود ندارد.")
+
+    api_key = get_api_key(True)
+    job_id = uuid.uuid4().hex[:12]
+    with _ENROLL_JOBS_LOCK:
+        _ENROLL_JOBS[job_id] = {
+            "status": "running",
+            "percent": 5,
+            "message": "در حال دریافت لیست کاربران موجود پنل...",
+            "addedExisting": 0,
+            "enrolledNew": 0,
+            "errors": [],
+        }
+
+    def _worker():
+        try:
+            existing_map = _fetch_panel_users_map(api_key)
+            existing_list = []
+            new_list = []
+            for r in rows:
+                uname = str(r.get("username") or "").strip()
+                role = default_role if override_role else normalize_role(r.get("role"), default_role)
+                uid = existing_map.get(uname.lower())
+                if uid:
+                    existing_list.append({"userid": uid, "role": role})
+                else:
+                    item = {
+                        "name": r["name"],
+                        "surname": r["surname"],
+                        "username": uname,
+                        "role": role,
+                    }
+                    if r.get("cellphone"):
+                        item["cellphone"] = r["cellphone"]
+                    new_list.append(item)
+
+            chunk_size = 250
+            ex_chunks = [existing_list[i:i + chunk_size] for i in range(0, len(existing_list), chunk_size)]
+            nw_chunks = [new_list[i:i + chunk_size] for i in range(0, len(new_list), chunk_size)]
+            total_steps = max(1, len(event_ids) * (len(ex_chunks) + len(nw_chunks)))
+            done_steps = 0
+            added_cnt = 0
+            enrolled_cnt = 0
+            errs = []
+
+            for eid in event_ids:
+                for ch in ex_chunks:
+                    done_steps += 1
+                    with _ENROLL_JOBS_LOCK:
+                        _ENROLL_JOBS[job_id]["percent"] = min(98, int((done_steps / total_steps) * 90) + 8)
+                        _ENROLL_JOBS[job_id]["message"] = f"افزودن کاربران موجود به رویداد {eid} ({done_steps}/{total_steps})..."
+                    try:
+                        call_alocom_request("POST", f"/agents/events/{eid}/add-users", {"users": ch}, api_key)
+                        added_cnt += len(ch)
+                    except Exception as e:
+                        errs.append(f"رویداد {eid} (کاربران موجود): {e}")
+
+                for ch in nw_chunks:
+                    done_steps += 1
+                    with _ENROLL_JOBS_LOCK:
+                        _ENROLL_JOBS[job_id]["percent"] = min(98, int((done_steps / total_steps) * 90) + 8)
+                        _ENROLL_JOBS[job_id]["message"] = f"ثبت‌نام کاربران جدید در رویداد {eid} ({done_steps}/{total_steps})..."
+                    try:
+                        payload = {"users": ch}
+                        if labels:
+                            payload["labels"] = labels
+                        call_alocom_request("POST", f"/agents/events/{eid}/enroll-users", payload, api_key)
+                        enrolled_cnt += len(ch)
+                        # پس از ساخت در رویداد اول، برای رویدادهای بعدی در لیست موجود قرار می‌گیرند
+                    except Exception as e:
+                        errs.append(f"رویداد {eid} (کاربران جدید): {e}")
+
+                # اگر چند رویداد انتخاب شده باشد، کاربران جدید ساخته‌شده در رویداد اول را در پنل مپ می‌کنیم تا در رویداد بعدی دوباره enroll نشوند
+                if nw_chunks and len(event_ids) > 1 and eid == event_ids[0]:
+                    try:
+                        refreshed = _fetch_panel_users_map(api_key)
+                        still_new = []
+                        for u_item in new_list:
+                            uid2 = refreshed.get(u_item["username"].lower())
+                            if uid2:
+                                existing_list.append({"userid": uid2, "role": u_item["role"]})
+                            else:
+                                still_new.append(u_item)
+                        new_list = still_new
+                        ex_chunks = [existing_list[i:i + chunk_size] for i in range(0, len(existing_list), chunk_size)]
+                        nw_chunks = [new_list[i:i + chunk_size] for i in range(0, len(new_list), chunk_size)]
+                        total_steps = max(done_steps, len(event_ids) * (len(ex_chunks) + len(nw_chunks)))
+                    except Exception:
+                        pass
+
+            with _ENROLL_JOBS_LOCK:
+                _ENROLL_JOBS[job_id].update({
+                    "status": "done",
+                    "percent": 100,
+                    "message": "ثبت‌نام گروهی به پایان رسید.",
+                    "addedExisting": added_cnt,
+                    "enrolledNew": enrolled_cnt,
+                    "errors": errs,
+                })
+            logger.info("Bulk enroll job=%s done: existing=%d new=%d errors=%d", job_id, added_cnt, enrolled_cnt, len(errs))
+        except Exception as e:
+            logger.exception("Bulk enroll job=%s failed", job_id)
+            with _ENROLL_JOBS_LOCK:
+                _ENROLL_JOBS[job_id].update({
+                    "status": "error",
+                    "percent": 100,
+                    "message": str(e),
+                    "errors": [str(e)],
+                })
+
+    threading.Thread(target=_worker, name=f"EnrollJob-{job_id}", daemon=True).start()
+    return job_id
+
+
+def enroll_by_label(event_ids: list[int], label_id: int, role: str) -> dict:
+    clean_eids = [int(x) for x in (event_ids or []) if x]
+    if not clean_eids:
+        raise ValueError("لطفاً حداقل یک رویداد انتخاب کنید.")
+    if not label_id:
+        raise ValueError("لطفاً یک برچسب (Label) انتخاب کنید.")
+    norm_role = normalize_role(role, "participant")
+    api_key = get_api_key(True)
+    panel_users = fetch_all_pages("/agents/users/index", {}, 500, api_key)
+    matched = []
+    for u in panel_users:
+        lbls = u.get("labels") or []
+        has_lbl = any((isinstance(l, dict) and int(l.get("id") or 0) == int(label_id)) or l == label_id for l in lbls)
+        if has_lbl and u.get("id"):
+            matched.append({"userid": int(u["id"]), "role": norm_role})
+    if not matched:
+        raise ValueError("هیچ کاربری با این برچسب در پنل پیدا نشد.")
+    total_added = 0
+    for eid in clean_eids:
+        res = add_or_update_event_users(eid, matched)
+        total_added += res["updatedCount"]
+    return {"userCount": len(matched), "totalAssignments": total_added}
+
+
 def _normalize_tags(raw_tags) -> list[str]:
     if not isinstance(raw_tags, list):
         return []
@@ -2605,6 +3005,40 @@ class AppHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(e)}, status=400)
             return
 
+        if path == "/api/labels":
+            try:
+                self._send_json({"ok": True, "labels": get_agent_labels()})
+            except Exception as e:
+                logger.exception("GET /api/labels failed")
+                self._send_json({"ok": False, "error": str(e)}, status=400)
+            return
+
+        if path == "/api/users/sample-xlsx":
+            try:
+                content = build_enroll_sample_xlsx()
+                fname = urllib.parse.quote("نمونه_ثبت_نام_گروهی_الوکام.xlsx")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{fname}")
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self._safe_write(content)
+            except Exception as e:
+                logger.exception("GET /api/users/sample-xlsx failed")
+                self._send_json({"ok": False, "error": str(e)}, status=400)
+            return
+
+        if path == "/api/users/job-status":
+            qs = urllib.parse.parse_qs(parsed.query)
+            jid = (qs.get("jobId") or [""])[0]
+            with _ENROLL_JOBS_LOCK:
+                job = dict(_ENROLL_JOBS.get(jid) or {})
+            if not job:
+                self._send_json({"ok": False, "error": "شناسهٔ عملیات پیدا نشد."}, status=404)
+            else:
+                self._send_json({"ok": True, **job})
+            return
+
         if path == "/api/archive":
             try:
                 res = list_archive_reports()
@@ -2715,6 +3149,36 @@ class AppHandler(BaseHTTPRequestHandler):
 
             if path == "/api/update/install":
                 res = apply_windows_update(str(body.get("downloadUrl") or ""))
+                self._send_json({"ok": True, **res})
+                return
+
+            if path == "/api/users/parse-file":
+                res = parse_enroll_file(body.get("fileName", ""), body.get("contentBase64", ""))
+                self._send_json({"ok": True, **res})
+                return
+
+            if path == "/api/users/bulk-enroll":
+                jid = start_bulk_enroll_job(body)
+                self._send_json({"ok": True, "jobId": jid})
+                return
+
+            if path == "/api/users/enroll-by-label":
+                res = enroll_by_label(body.get("eventIds") or [], int(body.get("labelId") or 0), body.get("role", "participant"))
+                self._send_json({"ok": True, **res})
+                return
+
+            if path == "/api/events/members":
+                members = get_event_members(int(body.get("eventId") or 0))
+                self._send_json({"ok": True, "members": members})
+                return
+
+            if path == "/api/events/add-users":
+                res = add_or_update_event_users(int(body.get("eventId") or 0), body.get("users") or [])
+                self._send_json({"ok": True, **res})
+                return
+
+            if path == "/api/events/remove-users":
+                res = remove_event_users(int(body.get("eventId") or 0), body.get("userIds") or [])
                 self._send_json({"ok": True, **res})
                 return
 
