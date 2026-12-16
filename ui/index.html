@@ -963,12 +963,14 @@
         <div class="grid-2" style="align-items:start">
           <!-- کارت ۱: ثبت‌نام گروهی با اکسل -->
           <div class="card">
-            <div class="card-head">
+            <div class="card-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer" onclick="toggleUsersCard('usersCardBodyBulk', this)">
               <div>
                 <div class="card-title">📤 ثبت‌نام گروهی با اکسل / CSV</div>
                 <div class="card-sub">تشخیص خودکار کاربران موجود (به‌روزرسانی نقش) و کاربران جدید (ثبت‌نام خودکار در دسته‌های ۲۵۰ تایی)</div>
               </div>
+              <button type="button" class="btn secondary sm users-collapse-btn" aria-label="باز و بسته کردن" style="min-width:34px;padding:4px 8px">▾</button>
             </div>
+            <div id="usersCardBodyBulk" style="margin-top:12px">
 
             <div class="field">
               <label>۱. انتخاب فایل اکسل (.xlsx) یا CSV</label>
@@ -1026,16 +1028,19 @@
 
             <button class="btn btn-primary" id="btnUsersBulkEnroll" disabled>🚀 شروع ثبت‌نام گروهی</button>
             <div id="usersBulkResult" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+            </div>
           </div>
 
           <!-- کارت ۲: ثبت‌نام بر اساس برچسب پنل -->
           <div class="card">
-            <div class="card-head">
+            <div class="card-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer" onclick="toggleUsersCard('usersCardBodyLabel', this)">
               <div>
                 <div class="card-title">🏷️ ثبت‌نام سریع بر اساس برچسب (Label)</div>
                 <div class="card-sub">تمام کاربران دارای یک برچسب در پنل الوکام را یکجا با نقش دلخواه به رویداد(ها) اضافه کنید</div>
               </div>
+              <button type="button" class="btn secondary sm users-collapse-btn" aria-label="باز و بسته کردن" style="min-width:34px;padding:4px 8px">▸</button>
             </div>
+            <div id="usersCardBodyLabel" style="display:none;margin-top:12px">
             <div class="grid-2">
               <div class="field">
                 <label>انتخاب برچسب پنل</label>
@@ -1059,20 +1064,23 @@
             </div>
             <button class="btn btn-primary" id="btnUsersEnrollByLabel" style="margin-top:10px">🏷️ اعمال ثبت‌نام بر اساس برچسب</button>
             <div id="usersLabelResult" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+            </div>
           </div>
         </div>
 
         <!-- کارت ۳: مدیریت اعضا و نقش‌های یک رویداد -->
         <div class="card" style="margin-top:16px">
-          <div class="card-head" style="flex-wrap:wrap;gap:10px">
+          <div class="card-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer" onclick="toggleUsersCard('usersCardBodyMembers', this)">
             <div>
               <div class="card-title">🛡️ مدیریت اعضا، تغییر نقش و حذف از رویداد</div>
               <div class="card-sub">مشاهده اعضای فعلی رویداد، تغییر تکی یا گروهی نقش و حذف تکی یا گروهی کاربران</div>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <select id="usersManageEventSelect" class="select" style="min-width:260px"></select>
-              <button class="btn btn-ghost" id="btnUsersLoadMembers">🔄 بارگذاری اعضا</button>
-            </div>
+            <button type="button" class="btn secondary sm users-collapse-btn" aria-label="باز و بسته کردن" style="min-width:34px;padding:4px 8px">▸</button>
+          </div>
+          <div id="usersCardBodyMembers" style="display:none;margin-top:12px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+            <select id="usersManageEventSelect" class="select" style="min-width:260px"></select>
+            <button class="btn btn-ghost" id="btnUsersLoadMembers">🔄 بارگذاری اعضا</button>
           </div>
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
@@ -1105,6 +1113,7 @@
             </table>
           </div>
           <div id="usersManageResult" class="muted" style="font-size:12.5px;margin-top:8px"></div>
+          </div>
         </div>
       </section>
 
@@ -2336,6 +2345,15 @@
     renderSchedulerDays();
 
     /* ---------- ثبت‌نام و نقش کاربران ---------- */
+    window.toggleUsersCard = function (bodyId, headEl) {
+      const body = document.getElementById(bodyId);
+      if (!body) return;
+      const isHidden = body.style.display === 'none';
+      body.style.display = isHidden ? 'block' : 'none';
+      const btn = headEl ? headEl.querySelector('.users-collapse-btn') : null;
+      if (btn) btn.textContent = isHidden ? '▾' : '▸';
+    };
+
     function escapeHtml(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
@@ -2562,7 +2580,7 @@
         return `<tr>
           <td><input type="checkbox" class="users-member-chk" value="${uid}"></td>
           <td>${escapeHtml((m.name || '') + ' ' + (m.surname || ''))}</td>
-          <td>${escapeHtml(m.username || '')}</td>
+          <td>${escapeHtml(m.username || (m.userid ? '#' + m.userid : ''))}</td>
           <td>${escapeHtml(m.cellphone || '')}</td>
           <td>${escapeHtml(ROLE_LABELS_FA[r] || r)}</td>
           <td style="display:flex;gap:6px;align-items:center">
